@@ -1,0 +1,458 @@
+=== 23 | merge_k_lists(lists) | a=lls r=ll
+T Many sorted chains. Join them to one sorted chain.
+I Many queues at one door. A helper always knows who in front is the smallest. That helper is a heap.
+K Heap with the first box of every chain. Take the smallest, put its next one in.
+O n log k | k
+from heapq import heappush, heappop
+def merge_k_lists(lists):
+    heap = []
+    for i, node in enumerate(lists):
+        if node:  # Does chain {i} have a box?
+            heappush(heap, (node.val, i))
+    tail = dummy = ListNode(0)
+    while heap:  # Is somebody waiting in the heap?
+        val, i = heappop(heap)  # The smallest front box is {val}, from chain {i}.
+        tail.next = lists[i]  # Hang on box {val}.
+        tail = tail.next
+        lists[i] = lists[i].next  # Chain {i} moves on.
+        if lists[i]:  # Does chain {i} have one more box?
+            heappush(heap, (lists[i].val, i))
+    return dummy.next
+P hide:node
+t [[1,4,5],[1,3,4],[2,6]] => [1,1,2,3,4,4,5,6]
+t [] => []
+t [[]] => []
+a [[1,4],[1,3],[2,6]]
+g ([sorted(L(0,4,0,9)) for _ in range(ri(0,4))],)
+b sorted(x for l in lists for x in l)
+
+=== 143 | reorder_list(head) | a=ll r=arg0
+T Change 1 → 2 → 3 → 4 → 5 into 1 → 5 → 2 → 4 → 3: first, last, second, second last …
+I Cut a rope in the middle, turn the second half around, and weave both halves together.
+K Find the middle, turn the second half, weave.
+O n | 1
+def reorder_list(head):
+    slow, fast = head, head.next
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}.
+    cur = slow.next  # The second half starts at {cur}.
+    slow.next = None  # Cut the chain after {slow}.
+    prev = None
+    while cur:  # Turn the second half around. Is there still a box?
+        cur.next, prev, cur = prev, cur, cur.next  # The arrow of {prev} is turned.
+    a, b = head, prev  # Two chains: one starts with {a}, one with {b}.
+    while b:  # Is there still a box to weave in?
+        after = a.next
+        a.next = b  # {a} points to {b}.
+        a = b
+        b = after  # Now it is the turn of the other chain.
+t [1,2,3,4] => [1,4,2,3]
+t [1,2,3,4,5] => [1,5,2,4,3]
+t [1]
+g (L(1,8,0,9),)
+b (lambda o,l: [o.append(l.pop(0) if i%2==0 else l.pop()) for i in range(len(l))] and o)([],head[:])
+
+=== 2 | add_two_numbers(a, b) | a=ll,ll r=ll
+T Two numbers are written as chains, the ones digit first: 342 is 2 → 4 → 3. Add them and give back a chain.
+I Adding on paper: start at the ones, write one digit, carry the rest.
+K Digit by digit with a carry. Do not forget the last carry.
+O longer chain | 1
+def add_two_numbers(a, b):
+    tail = dummy = ListNode(0)
+    carry = 0
+    while a or b or carry:  # Is there a digit or a carry left?
+        s = carry
+        if a:  # Does a have a digit?
+            s += a.val
+            a = a.next
+        if b:  # Does b have a digit?
+            s += b.val
+            b = b.next
+        carry = s // 10  # The sum is {s}. Carry {carry}.
+        tail.next = ListNode(s % 10)  # Write the digit {s % 10}.
+        tail = tail.next
+    return dummy.next
+t [2,4,3], [5,6,4] => [7,0,8]
+t [0], [0] => [0]
+t [9,9,9], [1] => [0,0,0,1]
+g (lambda x,y: ([int(c) for c in str(x)[::-1]],[int(c) for c in str(y)[::-1]]))(ri(0,9999),ri(0,999))
+b [int(c) for c in str(int(''.join(map(str,a[::-1])))+int(''.join(map(str,b[::-1]))))[::-1]]
+
+=== 138 | copy_random_list(head) | a=rand r=rand
+T Every box has a second arrow, "random", to any box or to nothing. Make a full copy with new boxes only.
+I A phone book: for every old box, write down its new box. Then you can look up where each new arrow must go.
+K Dictionary old → new. First make all boxes, then set the arrows.
+O n | n
+def copy_random_list(head):
+    new = {None: None}
+    cur = head
+    while cur:  # Is there still an old box?
+        new[cur] = ListNode(cur.val)  # Make a new box with {cur}.
+        cur = cur.next
+    cur = head
+    while cur:  # Second walk: is there still an old box?
+        new[cur].next = new[cur.next]  # The new {cur} gets its next arrow.
+        new[cur].random = new[cur.random]  # And its random arrow.
+        cur = cur.next
+    return new[head]
+P hide:new
+t [[7,None],[13,0],[11,4],[10,2],[1,0]] => [[7,None],[13,0],[11,4],[10,2],[1,0]]
+t [[1,1],[2,1]] => [[1,1],[2,1]]
+t []
+a [[7,None],[3,0],[5,2],[1,0]]
+g (lambda n: ([[ri(0,9), pick([None]+list(range(n)))] for _ in range(n)],))(ri(0,6))
+b head
+
+=== 146 | class LRUCache
+T A store with room for a few things. get(key) gives the value or −1. put(key, value) saves it. If it is full, throw out the thing that was not used for the longest time.
+I A small desk: what you use goes on top of the pile. If the desk is full, the thing at the bottom goes away.
+K A Python dictionary keeps the order. Used again: take out and put in at the end.
+O 1 | room
+class LRUCache:
+    def __init__(self, room):
+        self.room = room
+        self.data = {}
+    def get(self, key):
+        if key not in self.data:  # Is key {key} missing?
+            return -1
+        value = self.data.pop(key)  # Take it out ...
+        self.data[key] = value  # ... and put it in at the end. Now {key} is the newest.
+        return value
+    def put(self, key, value):
+        if key in self.data:  # Is key {key} already there?
+            self.data.pop(key)
+        elif len(self.data) == self.room:  # Is the store full ({len(data)} of {room})?
+            oldest = next(iter(self.data))  # The first one, {oldest}, was not used for the longest time.
+            self.data.pop(oldest)  # Throw {oldest} out.
+        self.data[key] = value
+t ["LRUCache","put","put","get","put","get","put","get","get","get"], [[2],[1,1],[2,2],[1],[3,3],[2],[4,4],[1],[3],[4]] => [None,None,None,1,None,-1,None,-1,3,4]
+t ["LRUCache","get"], [[1],[5]]
+g (lambda n: (["LRUCache"]+["put"]*2+(o:=[pick(["get","put"]) for _ in range(n)]),[[ri(1,3)]]+[[ri(1,4),ri(1,9)] for _ in range(2)]+[[ri(1,4)] if x=="get" else [ri(1,4),ri(1,9)] for x in o]))(ri(1,7))
+B def brute(ops, vals):
+    room = vals[0][0]; L = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        h = [x for x in L if x[0] == v[0]]
+        if o == 'get':
+            out.append(h[0][1] if h else -1)
+            if h: L.remove(h[0]); L.append(h[0])
+        else:
+            if h: L.remove(h[0])
+            L.append((v[0], v[1])); L = L[-room:]; out.append(None)
+    return out
+
+=== 25 | reverse_k_group(head, k) | a=ll, r=ll
+T Turn every group of k boxes around. A rest with fewer than k boxes stays as it is.
+I Wagons of a train: take k wagons, turn this piece around, hang it on, take the next k.
+K Count k boxes first. Then turn this group and hang it on.
+O n | n ÷ k
+def reverse_k_group(head, k):
+    end = head
+    for _ in range(k):
+        if not end:  # Are there fewer than {k} boxes left?
+            return head  # Leave them as they are.
+        end = end.next
+    prev = reverse_k_group(end, k)  # First finish everything behind this group. It starts with {prev}.
+    cur = head
+    while cur is not end:  # Is there a box of this group left?
+        cur.next, prev, cur = prev, cur, cur.next  # The arrow of {prev} is turned.
+    return prev
+t [1,2,3,4,5], 2 => [2,1,4,3,5]
+t [1,2,3,4,5], 3 => [3,2,1,4,5]
+t [1], 1
+g (L(1,8,0,9), ri(1,4))
+b [x for i in range(0,len(head),k) for x in (head[i:i+k][::-1] if i+k<=len(head) else head[i:i+k])]
+
+=== 160 | get_intersection_node(a, b) | a=cross r=val
+T Two chains run together at some box and share the rest. Give back the first shared box, or None.
+I Two walkers: each walks their own way and then the way of the other. So both walk the same distance and meet at the shared box.
+K At the end, jump to the start of the other chain.
+O a + b | 1
+def get_intersection_node(a, b):
+    p, q = a, b
+    while p is not q:  # Are they at different boxes?
+        p = p.next if p else b  # p goes on, or jumps to the start of b: {p}.
+        q = q.next if q else a  # q goes on, or jumps to the start of a: {q}.
+    return p  # They meet at {p}.
+t [4,1], [5,6,1], [8,4,5] => 8
+t [2,6,4], [1,5], [] => None
+t [1], [2], [3]
+a [4,1], [5,6,2], [8,7]
+g (L(1,4,0,9), L(1,4,0,9), L(0,3,0,9))
+B def brute(a, b, both): return both[0] if both else None
+
+=== 287 | find_duplicate(nums)
+T There are n + 1 numbers between 1 and n, so one is there more than once. Which one? Do not change the list.
+I Every number is an arrow to a place. Two arrows to the same place make a circle. A slow and a fast runner find its start.
+K Meet in the circle. Then one starts again from 0, both go one step at a time.
+O n | 1
+def find_duplicate(nums):
+    slow = fast = 0
+    while True:
+        slow = nums[slow]  # slow takes one arrow: place {slow}.
+        fast = nums[nums[fast]]  # fast takes two arrows: place {fast}.
+        if slow == fast:  # Do they meet ({slow} and {fast})?
+            break
+    slow = 0  # slow goes back to the start.
+    while slow != fast:  # Are they still at different places?
+        slow = nums[slow]
+        fast = nums[fast]  # Both take one arrow: {slow} and {fast}.
+    return slow
+P ptr:nums:slow ptr:nums:fast
+t [1,3,4,2,2] => 2
+t [3,1,3,4,2] => 3
+t [1,1]
+g (lambda n: (lambda d: (R.sample([x for x in range(1,n+1)]+[d],n+1),))(ri(1,n)))(ri(1,7))
+b next(x for x in nums if nums.count(x)>1)
+
+=== 237 | delete_node(node) | a=at r=arg0
+T You only get the box that must go, not the start of the chain. Take its value out of the chain. It is never the last box.
+I You cannot remove yourself from a line, but you can put on the coat of the person behind you, and that person goes home.
+K Copy the next value, then jump over the next box.
+O 1 | 1
+def delete_node(node):
+    node.val = node.next.val  # Copy the value of the next box: {node.val}.
+    node.next = node.next.next  # Jump over the next box.
+t [4,5,1,9], 5 => [4,1,9]
+t [4,5,1,9], 1 => [4,5,9]
+t [1,2], 1
+g (lambda v: (v, v[ri(0,len(v)-2)]))(U(2,7,0,20))
+B def brute(a, x): return [v for v in a if v != x]
+
+=== 2095 | delete_middle(head) | a=ll r=ll
+T Take the middle box out of the chain (place n // 2).
+I Two people walk: one takes one step, the other two. When the fast one is at the end, the slow one is in the middle.
+K Let slow stop one box BEFORE the middle.
+O n | 1
+def delete_middle(head):
+    dummy = ListNode(0, head)  # A helper box in front.
+    slow, fast = dummy, head
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}.
+    slow.next = slow.next.next  # Jump over the middle box.
+    return dummy.next
+t [1,3,4,7,1,2,6] => [1,3,4,1,2,6]
+t [1,2,3,4] => [1,2,4]
+t [1] => []
+g (L(1,8,0,9),)
+b head[:len(head)//2]+head[len(head)//2+1:]
+
+=== 369 | plus_one(head) | a=ll r=ll
+T A number is written as a chain, the biggest digit first: 129 is 1 → 2 → 9. Add 1.
+I 9s at the end all become 0. The last digit before them that is not 9 gets the 1.
+K Remember the last box that is not 9.
+O n | 1
+def plus_one(head):
+    dummy = ListNode(0, head)  # A 0 in front, in case all digits are 9.
+    last = dummy
+    cur = head
+    while cur:  # Is there still a box?
+        if cur.val != 9:  # Is {cur} not a 9?
+            last = cur  # The last box that is not 9 is {last}.
+        cur = cur.next
+    last.val += 1  # This box gets the 1: {last}.
+    cur = last.next
+    while cur:  # Is there a 9 behind it?
+        cur.val = 0  # Every 9 behind it becomes 0.
+        cur = cur.next
+    return dummy if dummy.val else head
+t [1,2,3] => [1,2,4]
+t [1,2,9] => [1,3,0]
+t [9,9] => [1,0,0]
+t [0]
+g ([int(c) for c in str(pick([ri(0,2000),ri(1,9)*100+99,999]))],)
+b [int(c) for c in str(int(''.join(map(str,head)))+1)]
+
+=== 61 | rotate_right(head, k) | a=ll, r=ll
+T Move the chain k places to the right. Boxes from the end come to the front.
+I Close the chain to a ring, turn it, and cut it open at the right place.
+K Make a ring. Cut after box n − k.
+O n | 1
+def rotate_right(head, k):
+    if not head:
+        return None
+    n = 1
+    tail = head
+    while tail.next:  # Is there one more box?
+        tail = tail.next
+        n += 1  # Count the boxes: {n}.
+    tail.next = head  # Close the chain to a ring: {tail} points to {head}.
+    for _ in range(n - k % n):  # Walk {n - k % n} box(es) from the end.
+        tail = tail.next
+    head = tail.next  # The new first box is {head}.
+    tail.next = None  # Cut the ring open after {tail}.
+    return head
+t [1,2,3,4,5], 2 => [4,5,1,2,3]
+t [0,1,2], 4 => [2,0,1]
+t [], 1 => []
+g (L(0,7,0,9), ri(0,9))
+b head and (lambda j: head[len(head)-j:]+head[:len(head)-j])(k%len(head))
+
+=== 460 | class LFUCache
+T A store with room for a few things. If it is full, throw out the thing that was used least often. With a tie, the one that was not used for the longest time.
+I A library throws out the book that was borrowed least often. Books are on shelves: shelf 1 for "used once", shelf 2 for "used twice" …
+K One shelf (ordered dictionary) for each count. Remember the lowest shelf.
+O 1 | room
+class LFUCache:
+    def __init__(self, room):
+        self.room = room
+        self.used = {}
+        self.shelf = {}
+        self.low = 0
+    def touch(self, key):
+        n = self.used[key]  # Key {key} was used {n} time(s).
+        value = self.shelf[n].pop(key)  # Take it off shelf {n}.
+        if not self.shelf[n]:  # Is shelf {n} empty now?
+            del self.shelf[n]
+            if self.low == n:  # Was it the lowest shelf?
+                self.low = n + 1
+        self.used[key] = n + 1
+        self.shelf.setdefault(n + 1, {})[key] = value  # Put it on shelf {n + 1}.
+        return value
+    def get(self, key):
+        if key not in self.used:  # Is key {key} missing?
+            return -1
+        return self.touch(key)
+    def put(self, key, value):
+        if self.room == 0:
+            return
+        if key in self.used:  # Is key {key} already there?
+            self.touch(key)
+            self.shelf[self.used[key]][key] = value  # Write the new value {value}.
+            return
+        if len(self.used) == self.room:  # Is the store full?
+            old = next(iter(self.shelf[self.low]))  # The oldest one on shelf {low} is {old}.
+            del self.shelf[self.low][old]
+            del self.used[old]  # Throw {old} out.
+            if not self.shelf[self.low]:
+                del self.shelf[self.low]
+        self.used[key] = 1
+        self.shelf.setdefault(1, {})[key] = value  # {key} goes on shelf 1.
+        self.low = 1
+t ["LFUCache","put","put","get","put","get","get","put","get","get","get"], [[2],[1,1],[2,2],[1],[3,3],[2],[3],[4,4],[1],[3],[4]] => [None,None,None,1,None,-1,3,None,-1,3,4]
+t ["LFUCache","put","get"], [[0],[0,0],[0]]
+g (lambda n: (["LFUCache"]+["put"]*2+(o:=[pick(["get","put"]) for _ in range(n)]),[[ri(1,3)]]+[[ri(1,4),ri(1,9)] for _ in range(2)]+[[ri(1,4)] if x=="get" else [ri(1,4),ri(1,9)] for x in o]))(ri(1,8))
+B def brute(ops, vals):
+    room = vals[0][0]; D = {}; out = [None]; t = 0
+    for o, v in zip(ops[1:], vals[1:]):
+        t += 1; k = v[0]
+        if o == 'get':
+            out.append(D[k][0] if k in D else -1)
+            if k in D: D[k] = (D[k][0], D[k][1]+1, t)
+        else:
+            out.append(None)
+            if not room: continue
+            if k in D: D[k] = (v[1], D[k][1]+1, t)
+            else:
+                if len(D) == room: del D[min(D, key=lambda x: D[x][1:])]
+                D[k] = (v[1], 1, t)
+    return out
+
+=== 141 | has_cycle(head) | a=cycle
+T Does the chain run in a circle?
+I Two runners on a track: in a circle, the fast one catches the slow one. On a straight road, the fast one is simply at the end.
+K slow one step, fast two steps. They meet = circle.
+O n | 1
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}, fast is at {fast}.
+        if slow is fast:  # Do they meet?
+            return True
+    return False
+t [3,2,0,-4], 1 => True
+t [1,2], 0 => True
+t [1], -1 => False
+t [], -1
+g (lambda a: (a, pick([-1]+list(range(len(a))))))(L(0,7,0,9))
+B def brute(a, pos): return pos >= 0
+
+=== 19 | remove_nth_from_end(head, n) | a=ll, r=ll
+T Take out the n-th box, counted from the end.
+I Two people walk with a rope of length n between them. When the first one is at the end, the second one is at the right place.
+K fast goes n steps ahead. Then both walk.
+O n | 1
+def remove_nth_from_end(head, n):
+    dummy = ListNode(0, head)  # A helper box in front, in case the first box must go.
+    slow = fast = dummy
+    for _ in range(n):
+        fast = fast.next  # fast walks ahead: {fast}.
+    while fast.next:  # Is fast not at the last box yet?
+        slow = slow.next
+        fast = fast.next  # Both walk: slow is at {slow}, fast at {fast}.
+    slow.next = slow.next.next  # Jump over the box after {slow}.
+    return dummy.next
+t [1,2,3,4,5], 2 => [1,2,3,5]
+t [1], 1 => []
+t [1,2], 1 => [1]
+t [1,2], 2
+g (lambda a: (a, ri(1,len(a))))(L(1,7,0,9))
+b head[:len(head)-n]+head[len(head)-n+1:]
+
+=== 876 | middle_node(head) | a=ll r=ll
+T Give back the middle box. With two middle boxes, take the second one.
+I One walks with steps of 1, one with steps of 2. When the fast one arrives, the slow one is half way.
+K slow 1, fast 2.
+O n | 1
+def middle_node(head):
+    slow = fast = head
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}, fast is at {fast}.
+    return slow
+t [1,2,3,4,5] => [3,4,5]
+t [1,2,3,4,5,6] => [4,5,6]
+t [1]
+g (L(1,9,0,9),)
+b head[len(head)//2:]
+
+=== 142 | detect_cycle(head) | a=cycle r=val
+T Where does the circle start? Give back that box, or None if there is no circle.
+I First both runners meet in the circle. The way from the start to the circle is as long as the way from the meeting point to the circle start (plus full rounds).
+K After they meet: one goes back to the start, both take steps of 1.
+O n | 1
+def detect_cycle(head):
+    slow = fast = head
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}, fast is at {fast}.
+        if slow is fast:  # Do they meet?
+            slow = head  # slow goes back to the start.
+            while slow is not fast:  # Are they at different boxes?
+                slow = slow.next
+                fast = fast.next  # Both take one step: {slow} and {fast}.
+            return slow
+    return None
+t [3,2,0,-4], 1 => 2
+t [1,2], 0 => 1
+t [1], -1 => None
+g (lambda a: (a, pick([-1]+list(range(len(a))))))(U(1,7,0,20))
+B def brute(a, pos): return a[pos] if pos >= 0 else None
+
+=== 234 | is_palindrome(head) | a=ll
+T Does the chain read the same from both sides?
+I Fold a paper strip in the middle: the second half, turned around, must lie exactly on the first half.
+K Find the middle, turn the second half, compare.
+O n | 1
+def is_palindrome(head):
+    slow = fast = head
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next
+    prev = None
+    while slow:  # Turn the second half around. Is there a box left?
+        slow.next, prev, slow = prev, slow, slow.next  # The arrow of {prev} is turned.
+    while prev:  # Is there something left to compare?
+        if prev.val != head.val:  # Are {prev.val} and {head.val} different?
+            return False
+        prev = prev.next
+        head = head.next
+    return True
+t [1,2,2,1] => True
+t [1,2] => False
+t [1]
+a [1,2,3,2,1]
+g (lambda a: (pick([a, a+a[::-1], a+a[::-1][1:]]),))(L(1,4,0,3))
+b head==head[::-1]

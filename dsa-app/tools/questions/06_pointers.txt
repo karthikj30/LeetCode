@@ -1,0 +1,834 @@
+=== 15 | three_sum(nums) | c=groups
+T Find all groups of three numbers that add up to 0. Every group only once.
+I Hold one number still. The other two are two people who walk towards each other until the sum is right.
+K Sort. Fix one. Two fingers for the rest. Skip equal numbers.
+O n² | 1
+def three_sum(nums):
+    nums.sort()  # Sort first: {nums}.
+    out = []
+    for i in range(len(nums) - 2):
+        if i > 0 and nums[i] == nums[i - 1]:  # Was {nums[i]} already the fixed number?
+            continue
+        left, right = i + 1, len(nums) - 1  # {nums[i]} stays. Fingers at {left} and {right}.
+        while left < right:  # Have the fingers not met yet?
+            s = nums[i] + nums[left] + nums[right]  # {nums[i]} + {nums[left]} + {nums[right]} = {s}.
+            if s < 0:  # Is {s} too small?
+                left += 1  # Take a bigger number on the left.
+            elif s > 0:  # Is {s} too big?
+                right -= 1  # Take a smaller number on the right.
+            else:
+                out.append([nums[i], nums[left], nums[right]])
+                left += 1
+                while left < right and nums[left] == nums[left - 1]:  # Is {nums[left]} the same as the one before?
+                    left += 1
+    return out
+t [-1,0,1,2,-1,-4] => [[-1,-1,2],[-1,0,1]]
+t [0,1,1] => []
+t [0,0,0] => [[0,0,0]]
+g (L(3,8,-4,4),)
+b [list(t) for t in {tuple(sorted(c)) for c in it.combinations(nums,3) if sum(c)==0}]
+
+=== 125 | is_palindrome(s)
+T Look only at letters and digits, big or small does not matter. Does the text read the same from both sides?
+I Two people read a banner from both ends and walk to the middle. They skip spaces and commas.
+K Two fingers. Skip what is not a letter or digit.
+O n | 1
+def is_palindrome(s):
+    left, right = 0, len(s) - 1
+    while left < right:  # Have the fingers not met yet?
+        if not s[left].isalnum():  # Is {s[left]} on the left no letter and no digit?
+            left += 1
+        elif not s[right].isalnum():  # Is {s[right]} on the right no letter and no digit?
+            right -= 1
+        elif s[left].lower() != s[right].lower():  # Are {s[left]} and {s[right]} different?
+            return False
+        else:
+            left += 1
+            right -= 1  # They are equal. Both fingers step inside.
+    return True
+t "A man, a plan, a canal: Panama" => True
+t "race a car" => False
+t " " => True
+a "Was it, saw"
+g (W(0,8,'aAb ,'),)
+b (lambda x: x==x[::-1])([c.lower() for c in s if c.isalnum()])
+
+=== 11 | max_area(height)
+T The list holds the heights of walls. Choose two walls. How much water fits between them at most?
+I A bath between two walls. The lower wall decides how high the water can stand. So only changing the lower wall can help.
+K Start wide. Always move the lower wall.
+O n | 1
+def max_area(height):
+    left, right = 0, len(height) - 1  # Start with the widest bath.
+    best = 0
+    while left < right:  # Are there still two walls?
+        h = min(height[left], height[right])  # The lower wall is {h} high.
+        best = max(best, h * (right - left))  # {h} high × {right - left} wide = {h * (right - left)}. Best: {best}.
+        if height[left] < height[right]:  # Is the left wall ({height[left]}) lower than the right one ({height[right]})?
+            left += 1
+        else:
+            right -= 1  # The right wall is not higher, so move it.
+    return best
+P bars:height
+t [1,8,6,2,5,4,8,3,7] => 49
+t [1,1] => 1
+t [4,3,2,1,4]
+g (L(2,8,0,9),)
+b max(min(height[i],height[j])*(j-i) for j in range(len(height)) for i in range(j))
+
+=== 42 | trap(height)
+T The list holds the heights of walls. It rains. How much water stays between the walls?
+I Water at one place stands as high as the lower one of the highest walls on both sides. Work from the side with the lower wall.
+K The lower side is sure. Water there = highest wall so far − own height.
+O n | 1
+def trap(height):
+    left, right = 0, len(height) - 1
+    high_left = high_right = 0
+    water = 0
+    while left < right:  # Have the fingers not met yet?
+        if height[left] < height[right]:  # Is the left wall lower ({height[left]} and {height[right]})?
+            high_left = max(high_left, height[left])  # Highest wall on the left so far: {high_left}.
+            water += high_left - height[left]  # Here stays {high_left} − {height[left]} = {high_left - height[left]}. Total: {water}.
+            left += 1
+        else:
+            high_right = max(high_right, height[right])  # Highest wall on the right so far: {high_right}.
+            water += high_right - height[right]  # Here stays {high_right} − {height[right]} = {high_right - height[right]}. Total: {water}.
+            right -= 1
+    return water
+P bars:height
+t [0,1,0,2,1,0,1,3,2,1,2,1] => 6
+t [4,2,0,3,2,5] => 9
+t [3]
+a [3,0,2,0,4]
+g (L(1,9,0,5),)
+b sum(min(max(height[:i+1]),max(height[i:]))-h for i,h in enumerate(height))
+
+=== 167 | two_sum(numbers, target)
+T The list is sorted. Find two numbers that add up to target. Give back their places, counted from 1.
+I Two people stand at the cheap end and the expensive end of a shelf. Sum too big: the expensive one steps down. Too small: the cheap one steps up.
+K Sorted + pair = one finger at each end.
+O n | 1
+def two_sum(numbers, target):
+    left, right = 0, len(numbers) - 1
+    while left < right:
+        s = numbers[left] + numbers[right]  # {numbers[left]} + {numbers[right]} = {s}.
+        if s == target:  # Is {s} the target {target}?
+            return [left + 1, right + 1]
+        if s < target:  # Is {s} too small?
+            left += 1  # Take a bigger number on the left.
+        else:
+            right -= 1  # Take a smaller number on the right.
+t [2,7,11,15], 9 => [1,2]
+t [2,3,4], 6 => [1,3]
+t [-1,0], -1 => [1,2]
+a [1,3,4,6,8,11], 10
+g (lambda a,i,j: (a,a[i]+a[j]))(*(lambda n: (sorted(U(n,n,-20,20)),*R.sample(range(n),2)))(ri(2,7)))
+B def brute(numbers, target): return [i+1 for i in range(len(numbers)) if target - numbers[i] in numbers and target != 2*numbers[i]][:2]
+V def valid(args, got, want): return got[0] < got[1] and args[0][got[0]-1] + args[0][got[1]-1] == args[1]
+
+=== 283 | move_zeroes(nums) | r=arg0
+T Move all zeros to the end. The other numbers keep their order. Change the list itself.
+I Push the empty chairs to the back: every person moves to the first free chair in front.
+K slow = the next free place. fast looks for numbers that are not 0.
+O n | 1
+def move_zeroes(nums):
+    slow = 0
+    for fast in range(len(nums)):
+        if nums[fast] != 0:  # Is {nums[fast]} not 0?
+            nums[slow], nums[fast] = nums[fast], nums[slow]  # It goes to place {slow}.
+            slow += 1
+t [0,1,0,3,12] => [1,3,12,0,0]
+t [0] => [0]
+t [1,2]
+g (L(1,8,0,3),)
+b [x for x in nums if x]+[0]*nums.count(0)
+
+=== 88 | merge(a, m, b, n) | r=arg0
+T a and b are sorted. a has m numbers and n free places at the end. Put b into a, so that a is sorted.
+I Fill a shelf from the back: the biggest thing goes to the last free place. So nothing gets lost.
+K Start at the END. The bigger one goes to the last place.
+O m + n | 1
+def merge(a, m, b, n):
+    i, j = m - 1, n - 1  # The last numbers of both lists are at {i} and {j}.
+    for k in range(m + n - 1, -1, -1):  # Fill place {k}.
+        if j < 0:  # Is b used up?
+            break
+        if i >= 0 and a[i] > b[j]:  # Is the number from a bigger?
+            a[k] = a[i]  # Put {a[k]} in place {k}.
+            i -= 1
+        else:
+            a[k] = b[j]  # Put {a[k]} from b in place {k}.
+            j -= 1
+t [1,2,3,0,0,0], 3, [2,5,6], 3 => [1,2,2,3,5,6]
+t [1], 1, [], 0 => [1]
+t [0], 0, [1], 1 => [1]
+g (lambda x,y: (sorted(x)+[0]*len(y),len(x),sorted(y),len(y)))(L(0,5,0,9),L(1,5,0,9))
+b sorted(a[:m]+b)
+
+=== 18 | four_sum(nums, target) | c=groups
+T Find all groups of four numbers that add up to target. Every group only once.
+I Like "three numbers": now two people stand still and two walk towards each other.
+K Sort, two loops, two fingers. Skip equal numbers.
+O n³ | 1
+def four_sum(nums, target):
+    nums.sort()  # Sort first: {nums}.
+    out = []
+    n = len(nums)
+    for i in range(n - 3):
+        if i > 0 and nums[i] == nums[i - 1]:  # Was {nums[i]} already the first number?
+            continue
+        for j in range(i + 1, n - 2):
+            if j > i + 1 and nums[j] == nums[j - 1]:  # Was {nums[j]} already the second number?
+                continue
+            left, right = j + 1, n - 1
+            while left < right:  # Have the fingers not met yet?
+                s = nums[i] + nums[j] + nums[left] + nums[right]  # {nums[i]} + {nums[j]} + {nums[left]} + {nums[right]} = {s}.
+                if s < target:  # Is {s} too small?
+                    left += 1
+                elif s > target:  # Is {s} too big?
+                    right -= 1
+                else:
+                    out.append([nums[i], nums[j], nums[left], nums[right]])
+                    left += 1
+                    while left < right and nums[left] == nums[left - 1]:  # The same number again?
+                        left += 1
+    return out
+t [1,0,-1,0,-2,2], 0 => [[-2,-1,1,2],[-2,0,0,2],[-1,0,0,1]]
+t [2,2,2,2,2], 8 => [[2,2,2,2]]
+t [1,2], 3
+a [1,0,-1,0,2], 0
+g (L(4,8,-3,3), ri(-3,5))
+b [list(t) for t in {tuple(sorted(c)) for c in it.combinations(nums,4) if sum(c)==target}]
+
+=== 350 | intersect(a, b) | c=sorted
+T Which numbers are in both lists? If a number is there twice in both, give it back twice.
+I Two sorted piles of cards. Look at both top cards. Equal: take both. Else throw the smaller one away.
+K Sort both. Equal: take it. Else move the finger at the smaller number.
+O n log n | 1
+def intersect(a, b):
+    a.sort()
+    b.sort()  # Both lists are sorted now.
+    i = j = 0
+    out = []
+    while i < len(a) and j < len(b):  # Do both lists still have numbers?
+        if a[i] == b[j]:  # Are {a[i]} and {b[j]} equal?
+            out.append(a[i])
+            i += 1
+            j += 1
+        elif a[i] < b[j]:  # Is {a[i]} the smaller one?
+            i += 1
+        else:
+            j += 1  # {b[j - 1]} is the smaller one. Move on in b.
+    return out
+t [1,2,2,1], [2,2] => [2,2]
+t [4,9,5], [9,4,9,8,4] => [4,9]
+t [1], [2]
+g (L(1,6,0,5), L(1,6,0,5))
+b [x for x in set(a) for _ in range(min(a.count(x),b.count(x)))]
+
+=== 977 | sorted_squares(nums)
+T The list is sorted, with minus numbers too. Square every number and give the squares back sorted.
+I The biggest squares are at the two ends, like the two high sides of a valley. Take the higher side and fill the answer from the back.
+K Two fingers at the ends, fill from the back.
+O n | n
+def sorted_squares(nums):
+    out = [0] * len(nums)
+    left, right = 0, len(nums) - 1
+    for k in range(len(nums) - 1, -1, -1):  # Fill place {k} of the answer.
+        if abs(nums[left]) > abs(nums[right]):  # Is {nums[left]} farther from 0 than {nums[right]}?
+            out[k] = nums[left] ** 2  # Write {nums[left]}² = {out[k]}.
+            left += 1
+        else:
+            out[k] = nums[right] ** 2  # Write {nums[right]}² = {out[k]}.
+            right -= 1
+    return out
+t [-4,-1,0,3,10] => [0,1,9,16,100]
+t [-7,-3,2,3,11] => [4,9,9,49,121]
+t [2]
+g (sorted(L(1,8,-9,9)),)
+b sorted(x*x for x in nums)
+
+=== 259 | three_sum_smaller(nums, target)
+T How many groups of three numbers have a sum smaller than target?
+I One number stands still. If the smallest and the biggest partner together are small enough, all partners between them are too.
+K Sum small enough: count right − left groups at once.
+O n² | 1
+def three_sum_smaller(nums, target):
+    nums.sort()  # Sort first: {nums}.
+    total = 0
+    for i in range(len(nums) - 2):
+        left, right = i + 1, len(nums) - 1  # {nums[i]} stays. Fingers at {left} and {right}.
+        while left < right:  # Have the fingers not met yet?
+            if nums[i] + nums[left] + nums[right] < target:  # Is {nums[i]} + {nums[left]} + {nums[right]} smaller than {target}?
+                total += right - left  # Then it works with every number up to {nums[right]} too: {right - left} groups. Total {total}.
+                left += 1
+            else:
+                right -= 1  # Too big. Take a smaller number.
+    return total
+t [-2,0,1,3], 2 => 2
+t [], 0 => 0
+t [0,0,0], 1
+a [-2,0,1,3], 3
+g (L(0,8,-4,5), ri(-4,8))
+b sum(sum(c)<target for c in it.combinations(nums,3))
+
+=== 2825 | can_make_subsequence(a, b)
+T You may change some letters of a to the next letter in the alphabet (z becomes a), each at most once. Can b then be found in a, in order, with gaps?
+I A shopping list again: on every shelf you take the thing itself or its neighbour.
+K One walk through a. The finger in b moves if the letter or its next letter fits.
+O n | 1
+def can_make_subsequence(a, b):
+    j = 0
+    for ch in a:
+        after = chr((ord(ch) - 97 + 1) % 26 + 97)  # {ch} can stay, or become {after}.
+        if j < len(b) and b[j] in (ch, after):  # Is it the letter we need next?
+            j += 1  # Found. {j} of {len(b)} letters are done.
+    return j == len(b)  # Are all letters of b done?
+P ptr:b:j
+t "abc", "ad" => True
+t "zc", "ad" => True
+t "ab", "d" => False
+g (W(1,6,'abz'), W(1,4,'abcz'))
+B def brute(a, b):
+    n = lambda c: chr((ord(c)-96) % 26 + 97)
+    return any(all(y in (x, n(x)) for x, y in zip(s, b)) for s in it.combinations(a, len(b)))
+
+=== 2337 | can_change(start, target)
+T L can only move left and R only right, and only over empty places "_". Can start become target?
+I Cars on a narrow road: they cannot overtake. So their order must be the same, and each car may only drive in its own direction.
+K Same order of letters. L must not be too far left, R not too far right.
+O n | n
+def can_change(start, target):
+    a = [(ch, i) for i, ch in enumerate(start) if ch != "_"]  # The cars at the start: {a}.
+    b = [(ch, i) for i, ch in enumerate(target) if ch != "_"]  # The cars in the target: {b}.
+    if len(a) != len(b):  # Is the number of cars different?
+        return False
+    for (x, i), (y, j) in zip(a, b):  # Car {x} is at {i}. In the target, {y} is at {j}.
+        if x != y:  # Is it another car?
+            return False
+        if x == "L" and i < j:  # Would L have to go right?
+            return False
+        if x == "R" and i > j:  # Would R have to go left?
+            return False
+    return True
+t "_L__R__R_", "L______RR" => True
+t "R_L_", "__LR" => False
+t "_R", "R_" => False
+g (lambda s: (s, pick([''.join(R.sample(s,len(s))), W(len(s),len(s),'L_R')])))(W(1,5,'L_R'))
+B def brute(start, target):
+    S = {start}; L = [start]
+    for s in L:
+        for i in range(len(s)):
+            for a, b, c, d in (('_','L','L','_'), ('R','_','_','R')):
+                if s[i:i+2] == a + b:
+                    t = s[:i] + c + d + s[i+2:]
+                    if t not in S: S.add(t); L.append(t)
+    return target in S
+
+=== 2149 | rearrange_array(nums)
+T Half of the numbers are plus, half are minus. Mix them: plus, minus, plus, minus … Each kind keeps its order.
+I Two lines of children, boys and girls. They go into the bus one by one, in turn.
+K Plus numbers go to places 0, 2, 4 …, minus numbers to 1, 3, 5 …
+O n | n
+def rearrange_array(nums):
+    out = [0] * len(nums)
+    p, m = 0, 1  # The next place for plus is 0, for minus 1.
+    for x in nums:
+        if x > 0:  # Is {x} a plus number?
+            out[p] = x  # {x} goes to place {p}.
+            p += 2
+        else:
+            out[m] = x  # {x} goes to place {m}.
+            m += 2
+    return out
+t [3,1,-2,-5,2,-4] => [3,-2,1,-5,2,-4]
+t [-1,1] => [1,-1]
+g (lambda n: (R.sample([ri(1,9) for _ in range(n)]+[-ri(1,9) for _ in range(n)],2*n),))(ri(1,4))
+b [v for pair in zip([x for x in nums if x>0],[x for x in nums if x<0]) for v in pair]
+
+=== 3 | length_of_longest_substring(s)
+T How long is the longest part of the text without a repeated letter?
+I A caterpillar crawls over the letters. The head eats a letter. If it has the same one in its belly, the tail moves up until it is gone.
+K Head +1. While double: tail +1.
+O n | different letters
+def length_of_longest_substring(s):
+    inside = set()
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        while ch in inside:  # Is {ch} already in the window?
+            inside.remove(s[left])  # Throw {s[left]} out on the left.
+            left += 1
+        inside.add(ch)
+        best = max(best, right - left + 1)  # The window has {right - left + 1} letters. Best: {best}.
+    return best
+P win:s:left:right
+t "abcabcbb" => 3
+t "bbbbb" => 1
+t "pwwkew" => 3
+t "" => 0
+g (W(0,9,'abcd'),)
+b max([j-i for i in range(len(s)) for j in range(i+1,len(s)+1) if len(set(s[i:j]))==j-i],default=0)
+
+=== 424 | character_replacement(s, k)
+T You may change k letters of the text. How long can a part with only one letter get?
+I A window with guests: the biggest family stays, all others must be changed. That works while there are at most k others.
+K Window size − most frequent letter must be at most k.
+O n | 26
+def character_replacement(s, k):
+    count = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1  # {ch} comes into the window.
+        while right - left + 1 - max(count.values()) > k:  # Must more than {k} letters change ({right - left + 1 - max(count.values())})?
+            count[s[left]] -= 1  # Throw {s[left]} out on the left.
+            left += 1
+        best = max(best, right - left + 1)  # The window {s[left:right + 1]} works. Best: {best}.
+    return best
+P win:s:left:right
+t "ABAB", 2 => 4
+t "AABABBA", 1 => 4
+t "A", 0
+g (W(1,8,'ABC'), ri(0,3))
+b max(j-i for i in range(len(s)) for j in range(i+1,len(s)+1) if j-i-max(s[i:j].count(c) for c in s[i:j])<=k)
+
+=== 76 | min_window(s, t)
+T Find the shortest part of s that has all letters of t (also double letters). None: give back "".
+I A shopping net: pull the front until you have everything. Then shorten the net from behind as long as nothing is missing.
+K Grow until nothing is missing. Then shrink as long as it works.
+O s + t | letters
+def min_window(s, t):
+    need = {}
+    for ch in t:
+        need[ch] = need.get(ch, 0) + 1  # We need {ch} {need[ch]} time(s).
+    missing = len(t)  # {missing} letters are missing.
+    left = 0
+    best = ""
+    for right, ch in enumerate(s):
+        if need.get(ch, 0) > 0:  # Do we still need {ch}?
+            missing -= 1
+        need[ch] = need.get(ch, 0) - 1  # {ch} is in the net. Still needed: {need[ch]}.
+        while missing == 0:  # Is nothing missing ({missing})?
+            if not best or right - left + 1 < len(best):  # Is {s[left:right + 1]} the shortest so far?
+                best = s[left:right + 1]
+            need[s[left]] += 1  # Throw {s[left]} out on the left.
+            if need[s[left]] > 0:  # Do we need {s[left]} now?
+                missing += 1
+            left += 1
+    return best
+P win:s:left:right
+t "ADOBECODEBANC", "ABC" => "BANC"
+t "a", "a" => "a"
+t "a", "aa" => ""
+a "ADBECAB", "ABC"
+g (W(1,8), W(1,3))
+b min((s[i:j] for i in range(len(s)) for j in range(i+1,len(s)+1) if all(s[i:j].count(c)>=t.count(c) for c in t)),key=len,default='')
+V def valid(args, got, want): return len(got) == len(want) and got in args[0] and (not want or all(got.count(c) >= args[1].count(c) for c in args[1]))
+
+=== 239 | max_sliding_window(nums, k)
+T A window of k numbers moves over the list. Write down the biggest number of every window.
+I Talents in a line: when a better one comes, all weaker ones in front have no chance any more and go home.
+K The line holds places with falling numbers. The first one is the biggest.
+O n | k
+from collections import deque
+def max_sliding_window(nums, k):
+    line = deque()
+    out = []
+    for i, x in enumerate(nums):
+        while line and nums[line[-1]] <= x:  # Is the last one in the line not bigger than {x}?
+            line.pop()  # It has no chance any more.
+        line.append(i)
+        if line[0] <= i - k:  # Is the first one ({line[0]}) outside the window?
+            line.popleft()
+        if i >= k - 1:  # Is the first window full?
+            out.append(nums[line[0]])  # The biggest in the window is {nums[line[0]]}.
+    return out
+P ptr:nums:i
+t [1,3,-1,-3,5,3,6,7], 3 => [3,3,5,5,6,7]
+t [1], 1 => [1]
+t [9,8,7], 2
+a [1,3,-1,-3,5,3], 3
+g (lambda a: (a,ri(1,len(a))))(L(1,9,-5,9))
+b [max(nums[i:i+k]) for i in range(len(nums)-k+1)]
+
+=== 1004 | longest_ones(nums, k)
+T You may change k zeros into ones. How long can a row of ones get?
+I A bridge with k spare boards: the window may have at most k holes.
+K Count the zeros in the window. More than k: shrink.
+O n | 1
+def longest_ones(nums, k):
+    left = zeros = best = 0
+    for right, x in enumerate(nums):
+        if x == 0:  # Is it a hole?
+            zeros += 1
+        while zeros > k:  # Are there more than {k} holes ({zeros})?
+            if nums[left] == 0:  # Does a hole leave on the left?
+                zeros -= 1
+            left += 1
+        best = max(best, right - left + 1)  # The window has {right - left + 1} numbers. Best: {best}.
+    return best
+P win:nums:left:right
+t [1,1,1,0,0,0,1,1,1,1,0], 2 => 6
+t [0,0,1,1,0,0,1,1,1,0,1,1,0,0,0,1,1,1,1], 3 => 10
+t [0], 0
+a [1,1,0,0,1,1,1,0], 1
+g (L(1,10,0,1), ri(0,3))
+b max([j-i for i in range(len(nums)) for j in range(i+1,len(nums)+1) if nums[i:j].count(0)<=k],default=0)
+
+=== 209 | min_sub_array_len(target, nums)
+T How long is the shortest part (next to each other) with a sum of at least target? None: 0.
+I Fill a rucksack from the front until it is heavy enough. Then take things out at the back as long as it stays heavy enough.
+K Grow until it is enough, then shrink and measure.
+O n | 1
+def min_sub_array_len(target, nums):
+    left = s = 0
+    best = len(nums) + 1  # Longer than possible, so it means: nothing found yet.
+    for right, x in enumerate(nums):
+        s += x  # {x} comes in. The sum is {s}.
+        while s >= target:  # Is {s} at least {target}?
+            best = min(best, right - left + 1)  # The window has {right - left + 1} number(s). Shortest: {best}.
+            s -= nums[left]  # {nums[left]} goes out. The sum is {s}.
+            left += 1
+    return best if best <= len(nums) else 0
+P win:nums:left:right
+t 7, [2,3,1,2,4,3] => 2
+t 4, [1,4,4] => 1
+t 11, [1,1,1,1] => 0
+g (ri(1,15), L(1,8,1,6))
+b min([j-i for i in range(len(nums)) for j in range(i+1,len(nums)+1) if sum(nums[i:j])>=target],default=0)
+
+=== 1358 | number_of_substrings(s)
+T The text has only a, b and c. How many parts have all three letters?
+I Stand at a letter and look back: how far back must you go to see all three? Every start before that point works too.
+K Remember the last place of each letter. Add the smallest place + 1.
+O n | 1
+def number_of_substrings(s):
+    last = {"a": -1, "b": -1, "c": -1}
+    total = 0
+    for i, ch in enumerate(s):
+        last[ch] = i  # The last {ch} is at place {i}.
+        total += min(last.values()) + 1  # {min(last.values()) + 1} starts give all three letters. Total: {total}.
+    return total
+t "abcabc" => 10
+t "aaacb" => 3
+t "abc" => 1
+g (W(1,10),)
+b sum(len(set(s[i:j]))==3 for i in range(len(s)) for j in range(i+1,len(s)+1))
+
+=== 567 | check_inclusion(p, s)
+T Is there a part of s that has exactly the letters of p, in any order?
+I A frame with the width of p slides over s. Inside the frame, count the letters.
+K Fixed window of length p. Compare letter counts.
+O n | 26
+def check_inclusion(p, s):
+    need = {}
+    for ch in p:
+        need[ch] = need.get(ch, 0) + 1  # We need {ch} {need[ch]} time(s).
+    k = len(p)
+    have = {}
+    for i, ch in enumerate(s):
+        have[ch] = have.get(ch, 0) + 1  # {ch} comes into the frame.
+        if i >= k:  # Is the frame too wide?
+            out = s[i - k]
+            have[out] -= 1  # {out} leaves on the left.
+            if have[out] == 0:
+                del have[out]  # No {out} is left in the frame.
+        if have == need:  # Are the counts the same?
+            return True
+    return False
+t "ab", "eidbaooo" => True
+t "ab", "eidboaoo" => False
+t "a", "a"
+g (W(1,3,'ab'), W(1,8,'abc'))
+b any(sorted(s[i:i+len(p)])==sorted(p) for i in range(len(s)-len(p)+1))
+
+=== 643 | find_max_average(nums, k) | c=float
+T Take k numbers next to each other. What is the biggest average?
+I A bus with k seats: one gets in at the front, one gets out at the back. You do not count all again.
+K New sum = old sum + new number − the number that leaves.
+O n | 1
+def find_max_average(nums, k):
+    s = sum(nums[:k])  # The first window has the sum {s}.
+    best = s
+    for i in range(k, len(nums)):
+        s += nums[i] - nums[i - k]  # {nums[i]} comes in, {nums[i - k]} goes out: {s}.
+        best = max(best, s)  # The best sum so far is {best}.
+    return best / k  # Average = {best} ÷ {k}.
+t [1,12,-5,-6,50,3], 4 => 12.75
+t [5], 1 => 5.0
+t [0,4,0,3,2], 1
+g (lambda a: (a,ri(1,len(a))))(L(1,9,-9,9))
+b max(sum(nums[i:i+k]) for i in range(len(nums)-k+1))/k
+
+=== 2762 | continuous_subarrays(nums)
+T How many parts (next to each other) have a difference of at most 2 between their biggest and smallest number?
+I A group photo: nobody may be more than 2 heads taller than anybody else. If someone does not fit, people on the left must go.
+K Window that works: add right − left + 1 parts that end here.
+O n | 3
+def continuous_subarrays(nums):
+    count = {}
+    left = 0
+    total = 0
+    for right, x in enumerate(nums):
+        count[x] = count.get(x, 0) + 1  # {x} comes into the window.
+        while max(count) - min(count) > 2:  # Is the difference {max(count)} − {min(count)} bigger than 2?
+            y = nums[left]
+            count[y] -= 1  # {y} leaves on the left.
+            if count[y] == 0:
+                del count[y]
+            left += 1
+        total += right - left + 1  # {right - left + 1} parts end here. Total: {total}.
+    return total
+P win:nums:left:right
+t [5,4,2,4] => 8
+t [1,2,3] => 6
+t [9]
+g (L(1,8,0,6),)
+b sum(max(nums[i:j])-min(nums[i:j])<=2 for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 1248 | number_of_subarrays(nums, k)
+T How many parts (next to each other) have exactly k odd numbers?
+I Count odd numbers like steps on a staircase. Two places with a difference of k steps have exactly k odd numbers between them.
+K Odd = 1, even = 0. Then it is "sum equals k".
+O n | n
+def number_of_subarrays(nums, k):
+    seen = {0: 1}
+    odd = total = 0
+    for x in nums:
+        odd += x % 2  # Odd numbers so far: {odd}.
+        total += seen.get(odd - k, 0)  # {odd - k} was there {seen.get(odd - k, 0)} time(s). Total: {total}.
+        seen[odd] = seen.get(odd, 0) + 1
+    return total
+t [1,1,2,1,1], 3 => 2
+t [2,4,6], 1 => 0
+t [2,2,2,1,2,2,1,2,2,2], 2 => 16
+a [1,2,1,2,1], 2
+g (L(1,9,1,6), ri(1,3))
+b sum(sum(x%2 for x in nums[i:j])==k for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 658 | find_closest_elements(arr, k, x)
+T The list is sorted. Give back the k numbers that are closest to x, sorted. If two are equally close, take the smaller one.
+I People stand around x. Send the farthest person home, left or right, until only k are left.
+K Two fingers at the ends. Remove the farther one.
+O n | 1
+def find_closest_elements(arr, k, x):
+    left, right = 0, len(arr) - 1
+    while right - left + 1 > k:  # Are there more than {k} numbers ({right - left + 1})?
+        if x - arr[left] > arr[right] - x:  # Is {arr[left]} farther from {x} than {arr[right]}?
+            left += 1
+        else:
+            right -= 1  # {arr[right + 1]} is not closer. Send it home.
+    return arr[left:right + 1]
+P win:arr:left:right
+t [1,2,3,4,5], 4, 3 => [1,2,3,4]
+t [1,1,2,3,4,5], 4, -1 => [1,1,2,3]
+t [1], 1, 5
+g (lambda a: (a,ri(1,len(a)),ri(-2,12)))(sorted(L(1,8,0,10)))
+b sorted(sorted(arr,key=lambda v:(abs(v-x),v))[:k])
+
+=== 1838 | max_frequency(nums, k)
+T One step adds 1 to a number. You have k steps. How many equal numbers can you get at most?
+I Lift small steps up to the height of the highest one in the group. The window is fine if you have enough bricks.
+K Sort. Bricks needed = biggest × size − sum. More than k: shrink.
+O n log n | 1
+def max_frequency(nums, k):
+    nums.sort()  # Sort first: {nums}.
+    left = s = best = 0
+    for right, x in enumerate(nums):
+        s += x  # {x} comes in. The sum is {s}.
+        while x * (right - left + 1) - s > k:  # Do we need more than {k} steps ({x * (right - left + 1) - s})?
+            s -= nums[left]  # {nums[left]} goes out.
+            left += 1
+        best = max(best, right - left + 1)  # {right - left + 1} numbers can become {x}. Best: {best}.
+    return best
+P win:nums:left:right
+t [1,2,4], 5 => 3
+t [1,4,8,13], 5 => 2
+t [3,9,6], 2 => 1
+g (L(1,7,1,9), ri(1,8))
+B def brute(nums, k):
+    b = 1
+    for t in nums:
+        c, r = 0, k
+        for v in sorted((t - v for v in nums if v <= t)):
+            if v <= r: r -= v; c += 1
+        b = max(b, c)
+    return b
+
+=== 904 | total_fruit(fruits)
+T A row of trees, each with one kind of fruit. You have two baskets, one kind in each. How many trees next to each other can you pick?
+I Walk along the trees with two baskets. When a third kind comes, give back the oldest fruits until one kind is gone.
+K Longest window with at most 2 different numbers.
+O n | 1
+def total_fruit(fruits):
+    count = {}
+    left = best = 0
+    for right, f in enumerate(fruits):
+        count[f] = count.get(f, 0) + 1  # Pick fruit {f}.
+        while len(count) > 2:  # Are there more than 2 kinds ({len(count)})?
+            g = fruits[left]
+            count[g] -= 1  # Give back one {g}.
+            if count[g] == 0:
+                del count[g]  # Kind {g} is gone.
+            left += 1
+        best = max(best, right - left + 1)  # {right - left + 1} trees. Best: {best}.
+    return best
+P win:fruits:left:right
+t [1,2,1] => 3
+t [0,1,2,2] => 3
+t [1,2,3,2,2] => 4
+g (L(1,9,0,3),)
+b max(j-i for i in range(len(fruits)) for j in range(i+1,len(fruits)+1) if len(set(fruits[i:j]))<=2)
+
+=== 340 | longest_k_distinct(s, k)
+T How long is the longest part with at most k different letters?
+I k baskets instead of two: with one kind too many, give back from the left.
+K Window + count of letters. More than k kinds: shrink.
+O n | k
+def longest_k_distinct(s, k):
+    count = {}
+    left = best = 0
+    for right, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1  # {ch} comes into the window.
+        while len(count) > k:  # Are there more than {k} kinds ({len(count)})?
+            out = s[left]
+            count[out] -= 1  # {out} leaves on the left.
+            if count[out] == 0:
+                del count[out]
+            left += 1
+        best = max(best, right - left + 1)  # The window has {right - left + 1} letters. Best: {best}.
+    return best
+P win:s:left:right
+t "eceba", 2 => 3
+t "aa", 1 => 2
+t "abc", 0 => 0
+g (W(1,9,'abcd'), ri(0,4))
+b max([j-i for i in range(len(s)) for j in range(i+1,len(s)+1) if len(set(s[i:j]))<=k],default=0)
+
+=== 992 | subarrays_with_k_distinct(nums, k)
+T How many parts (next to each other) have exactly k different numbers?
+I "Exactly 2" is hard to count, "at most 2" is easy. Exactly 2 = at most 2 minus at most 1.
+K exactly(k) = atMost(k) − atMost(k − 1).
+O n | k
+def subarrays_with_k_distinct(nums, k):
+    def at_most(k):
+        count = {}
+        left = total = 0
+        for right, x in enumerate(nums):
+            count[x] = count.get(x, 0) + 1  # {x} comes into the window.
+            while len(count) > k:  # Are there more than {k} kinds ({len(count)})?
+                y = nums[left]
+                count[y] -= 1  # {y} leaves on the left.
+                if count[y] == 0:
+                    del count[y]
+                left += 1
+            total += right - left + 1  # {right - left + 1} parts end here. Total: {total}.
+        return total
+    return at_most(k) - at_most(k - 1)
+P win:nums:left:right
+t [1,2,1,2,3], 2 => 7
+t [1,2,1,3,4], 3 => 3
+t [1], 1
+a [1,2,1,3], 2
+g (L(1,8,1,4), ri(1,3))
+b sum(len(set(nums[i:j]))==k for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 75 | sort_colors(nums) | r=arg0
+T The list has only 0, 1 and 2. Sort it in one walk, inside the same list.
+I Sorting laundry in one go: white to the left, black to the right, colours stay in the middle.
+K Three fingers: low for 0, high for 2, mid looks.
+O n | 1
+def sort_colors(nums):
+    low, mid, high = 0, 0, len(nums) - 1
+    while mid <= high:  # Is there still something to look at?
+        if nums[mid] == 0:  # Is it a 0?
+            nums[low], nums[mid] = nums[mid], nums[low]  # Swap it to the left side.
+            low += 1
+            mid += 1
+        elif nums[mid] == 2:  # Is it a 2?
+            nums[mid], nums[high] = nums[high], nums[mid]  # Swap it to the right side. mid looks at the new number next.
+            high -= 1
+        else:
+            mid += 1  # A 1 is fine in the middle.
+t [2,0,2,1,1,0] => [0,0,1,1,2,2]
+t [2,0,1] => [0,1,2]
+t [0]
+g (L(1,8,0,2),)
+b sorted(nums)
+
+=== 148 | sort_list(head) | a=ll r=ll
+T Sort a chain of boxes.
+I Cut the chain in the middle, sort both halves, and close them like a zip.
+K Merge sort: find the middle with slow and fast, then merge.
+O n log n | log n
+def sort_list(head):
+    if not head or not head.next:  # Is there at most one box?
+        return head
+    slow, fast = head, head.next
+    while fast and fast.next:  # Can fast still take two steps?
+        slow = slow.next
+        fast = fast.next.next  # slow is at {slow}, fast took two steps.
+    right = slow.next  # The second half starts at {right}.
+    slow.next = None  # Cut the chain after {slow}.
+    left = sort_list(head)  # The first half is sorted and starts with {left}.
+    right = sort_list(right)  # The second half is sorted and starts with {right}.
+    tail = dummy = ListNode(0)
+    while left and right:  # Do both halves still have a box?
+        if left.val <= right.val:  # Is {left.val} at most {right.val}?
+            tail.next, left = left, left.next  # Hang on {tail.next}.
+        else:
+            tail.next, right = right, right.next  # Hang on {tail.next}.
+        tail = tail.next
+    tail.next = left or right  # Hang on the rest.
+    return dummy.next
+t [4,2,1,3] => [1,2,3,4]
+t [-1,5,3,4,0] => [-1,0,3,4,5]
+t [] => []
+g (L(0,7,-5,9),)
+b sorted(head)
+
+=== 179 | largest_number(nums)
+T Write the numbers one after the other so that the result is the biggest possible number.
+I Compare two name tags by trying both orders: is 9|30 bigger or 30|9? The winner goes first.
+K a before b if a + b > b + a (as text).
+O n log n | n
+from functools import cmp_to_key
+def largest_number(nums):
+    words = [str(x) for x in nums]  # Write the numbers as text: {words}.
+    def better(a, b):
+        return -1 if a + b > b + a else 1  # Compare {a + b} with {b + a}.
+    words.sort(key=cmp_to_key(better))  # In the best order: {words}.
+    text = "".join(words)
+    return "0" if text[0] == "0" else text  # Only zeros? Then the answer is "0".
+t [10,2] => "210"
+t [3,30,34,5,9] => "9534330"
+t [0,0] => "0"
+a [3,30,34,9]
+g (L(1,5,0,60),)
+b str(max(int(''.join(p)) for p in it.permutations(map(str,nums))))
+
+=== 493 | reverse_pairs(nums)
+T How many pairs of places i < j have nums[i] bigger than 2 × nums[j]?
+I Sort two halves first. Then one finger in the right half only moves forward, like a zip that never goes back.
+K Merge sort. Before you merge, count with two fingers.
+O n log n | n
+def reverse_pairs(nums):
+    if len(nums) < 2:  # Is there at most one number?
+        return 0
+    mid = len(nums) // 2
+    left, right = nums[:mid], nums[mid:]  # Cut: {left} and {right}.
+    total = reverse_pairs(left) + reverse_pairs(right)  # Pairs inside the halves: {total}. Both halves are sorted now.
+    j = 0
+    for x in left:
+        while j < len(right) and x > 2 * right[j]:  # Is {x} more than twice the next number on the right side?
+            j += 1
+        total += j  # {x} makes {j} pair(s). Total: {total}.
+    nums[:] = sorted(left + right)  # Put both halves together in order: {nums}.
+    return total
+t [1,3,2,3,1] => 2
+t [2,4,3,5,1] => 3
+t [1]
+a [6,3,2,1]
+g (L(1,8,-4,9),)
+b sum(nums[i]>2*nums[j] for j in range(len(nums)) for i in range(j))

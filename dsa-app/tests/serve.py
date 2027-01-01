@@ -3,7 +3,7 @@ import http.server, json, os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); C = json.load(open(R + '/vercel.json'))
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2'}
-    def __init__(s, *a): super().__init__(*a, directory=R)
+    def __init__(s, *a): super().__init__(*a, directory=R + '/public')
     def end_headers(s):
         for h in C['headers']:
             if re.fullmatch(h['source'], s.path.split('?')[0]):

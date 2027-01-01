@@ -40,7 +40,53 @@ def _graph(a):
         n[i].neighbors = [n[j - 1] for j in L]
     return n[0] if n else None
 
+def _rand(a):
+    n = [ListNode(v) for v, _ in a]
+    for i, (_, r) in enumerate(a):
+        n[i].next = n[i + 1] if i + 1 < len(n) else None; n[i].random = None if r is None else n[r]
+    return n[0] if n else None
+
+def _cross(a, b, both):
+    end = _ll(both); out = []
+    for x in (a, b):
+        h = _ll(x); c = h
+        while c and c.next:
+            c = c.next
+        if c:
+            c.next = end
+        out.append(h or end)
+    return out
+
+def _at(a, x):
+    n = _ll(a); first = n
+    while n.val != x:
+        n = n.next
+    n.first = first
+    return n
+
+_MAKE = {"ll": _ll, "tree": _tree, "graph": _graph, "lls": lambda a: [_ll(x) for x in a], "rand": _rand}
+
+def build_args(kinds, a):
+    if kinds == ["cycle"]: return [_ll(*a)]
+    if kinds == ["cross"]: return _cross(*a)
+    if kinds == ["at"]: return [_at(*a)]
+    return [_MAKE.get(k, lambda x: x)(x) for k, x in zip(kinds, a)]
+
 def _out(kind, v):
+    if kind == "at":
+        return _out("ll", v.first)
+    if kind == "trees":
+        return [_out("tree", x) for x in v]
+    if kind == "val":
+        return None if v is None else v.val
+    if kind == "rand":
+        o = []; ids = {}; n = v
+        while n is not None and id(n) not in ids:
+            ids[id(n)] = len(ids); n = n.next
+        n = v
+        while n is not None and len(o) < len(ids):
+            o.append([n.val, None if n.random is None else ids.get(id(n.random), "a box that is not in the copy")]); n = n.next
+        return o
     if kind == "ll":
         o = []; seen = set()
         while v is not None:
@@ -69,8 +115,10 @@ def _out(kind, v):
         return [[m.val for m in seen[k].neighbors] for k in sorted(seen)]
     return v
 
-def _same(mode, a, b):
+def _same(mode, a, b, args=None, check=None):
     try:
+        if mode == "py":
+            g = {"TreeNode": TreeNode, "tree": _tree, "collections": collections, "math": math}; exec(check, g); return bool(g["valid"](args, a, b))
         if mode == "float":
             return isinstance(a, (int, float)) and math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-6)
         if mode == "sorted":
@@ -130,21 +178,17 @@ def run_tests(code, spec):
             a = copy.deepcopy(args); kinds = s.get("args") or [""] * len(a)
             try:
                 if s["ret"] == "class":
-                    ops, vals = a; obj = g[s["fn"]](*vals[0]); got = [None] + [getattr(obj, o)(*v) for o, v in zip(ops[1:], vals[1:])]
+                    ops, vals = a; obj = g[s["fn"]](*(build_args(s["args"], vals[0]) if s.get("args") else vals[0])); got = [None] + [getattr(obj, o)(*v) for o, v in zip(ops[1:], vals[1:])]
                 else:
-                    if kinds == ["cycle"]:
-                        a = [_ll(*a)]
-                    else:
-                        a = [{"ll": _ll, "tree": _tree, "graph": _graph}.get(k, lambda x: x)(x) for k, x in zip(kinds, a)]
-                    orig = a[0] if a else None
+                    a = build_args(kinds, a); orig = a[0] if a else None
                     got = g[s["fn"]](*a)
                     if s["ret"] == "arg0":
-                        got = orig
-                    elif s["ret"] == "graph" and got is not None and got is orig:
+                        got = _out(kinds[0], orig)
+                    elif s["ret"] in ("graph", "rand") and got is not None and got is orig:
                         got = "the same node, not a copy"
                     else:
                         got = _out(s["ret"], got)
-                t["got"] = _short(got); t["ok"] = _same(s["cmp"], got, want)
+                t["got"] = _short(got); t["ok"] = _same(s["cmp"], got, want, args, s.get("check"))
             except BaseException as e:
                 t.update(_error(e)); t["ok"] = False
             res.append(t)

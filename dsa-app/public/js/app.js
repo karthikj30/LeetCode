@@ -6,6 +6,7 @@ import { mount, thumb, fitThumbs } from './player.js';
 import { defs } from './draw.js';
 import { runnable } from './editor.js';
 import * as P from './practice.js';
+import { extras } from './extras.js';
 import { books, reader, url as bookUrl } from './reader.js';
 
 const main = document.querySelector('main'), html = document.documentElement;
@@ -81,9 +82,9 @@ async function topic(id, part = 'idea') {
   const V = vizOf(id), have = PARTS.filter(([k]) => (k !== 'watch' || V.length) && (k !== 'remember' || t.cards)), k = Math.max(0, have.findIndex(p => p[0] === part)); part = have[k][0];
   const u = p => `#/topic/${id}${p === 'idea' ? '' : '/' + p}`, nx = have[k + 1], nt = D.topics[i + 1];
   main.classList.toggle('wide', part === 'watch');
-  main.innerHTML = `${back('#/learn', 'All topics')}<h1>${esc(t.name)}</h1><p class="g" style="margin:4px 0 0">${/^\d/.test(t.day) ? 'Day ' : ''}${esc(t.day || 'Extra topic')} · <a href="#/book/4/${t.p4}">Book 4, page ${t.p4}</a>${t.p3 ? ` · <a href="#/book/3/${t.p3}">Book 3, page ${t.p3}</a>` : ''}</p>${seg(have.map(([p, n]) => [u(p), n]), u(part))}<div class="z"></div>
+  main.innerHTML = `${back('#/learn', 'All topics')}<h1>${esc(t.name)}</h1><p class="g" style="margin:4px 0 0">${/^\d/.test(t.day) ? 'Day ' : ''}${esc(t.day || 'Extra topic')} · <a href="#/book/4/${t.p4}">Book 4, page ${t.p4}</a>${t.p3 ? ` · <a href="#/book/3/${t.p3}">Book 3, page ${t.p3}</a>` : ''}</p>${seg(have.map(([p, n]) => [u(p), n]), u(part))}<div class="z"></div><div class="xt"></div>
   <div class="row" style="margin-top:26px">${nx ? `<a class="btn" href="${u(nx[0])}">Next: ${nx[1]}</a>` : `<button class="btn know"></button>${nt ? `<a class="btn alt" href="#/topic/${nt.id}">Next topic: ${esc(nt.name)}</a>` : ''}`}</div>`;
-  const z = main.querySelector('.z'), know = main.querySelector('.know');
+  const z = main.querySelector('.z'), know = main.querySelector('.know'); if (part !== 'quiz') extras(main.querySelector('.xt'), 't-' + id, t.name, '#/topic/' + id);
   if (know) { const lab = () => (know.textContent = S.topics[id] ? 'I know this topic ✓ (undo)' : 'I know this topic now'); lab(); know.onclick = () => { toggle('topics', id); lab(); }; }
   if (part === 'idea') z.innerHTML = `<div class="easy"><p class="big">${t.what}</p></div><h2>Try it by hand</h2><p>${t.hand[0]}</p><ol class="hand">${t.hand[1].map(s => `<li>${s}</li>`).join('')}</ol><p><b>${t.hand[2]}</b></p>${t.trick ? `<div class="trick">${t.trick}</div>` : ''}`;
   if (part === 'watch') { z.innerHTML = `${V.length > 1 ? `<div class="seg" role="group" aria-label="Choose an animation">${V.map((v, j) => `<button aria-pressed="${!j}" data-j="${j}">${esc(v.name)}</button>`).join('')}</div>` : ''}<div class="px"></div>`; const px = z.querySelector('.px'); player(px, V[0]); z.querySelectorAll('[data-j]').forEach(b => (b.onclick = () => { z.querySelectorAll('[data-j]').forEach(x => x.setAttribute('aria-pressed', x === b)); player(px, V[b.dataset.j]); })); }
@@ -105,8 +106,8 @@ async function python(n) {
   if (!c) { location.replace('#/learn/python'); return; }
   main.innerHTML = `${back('#/learn/python', 'Python basics')}<h1>${c.n}. ${esc(c.name)}</h1><p class="g" style="margin:4px 0 0">${c.day ? `<a href="#/day/${c.day}">Day ${c.day}</a> · ` : ''}<a href="#/book/1/${c.p1}">Book 1, page ${c.p1}</a></p><div class="les">${await get(`data/python/${c.n}.html`, 1)}</div>
   ${c.videos?.length ? `<section class="sec"><h2>Videos</h2><ul class="list">${c.videos.map(videoRow).join('')}</ul></section>` : ''}${c.doc ? `<p>Official page: ${ext(c.doc[1], esc(c.doc[0]))}</p>` : ''}
-  <div class="row" style="margin-top:26px"><button class="btn know"></button>${L[n] ? `<a class="btn alt" href="#/python/${+n + 1}">Next: ${esc(L[n].name)}</a>` : ''}</div>`;
-  runnable(main); const b = main.querySelector('.know'), lab = () => (b.textContent = S.topics['py' + n] ? 'I know this chapter ✓ (undo)' : 'I know this chapter now'); lab(); b.onclick = () => { toggle('topics', 'py' + n); lab(); };
+  <div class="xt"></div><div class="row" style="margin-top:26px"><button class="btn know"></button>${L[n] ? `<a class="btn alt" href="#/python/${+n + 1}">Next: ${esc(L[n].name)}</a>` : ''}</div>`;
+  runnable(main); extras(main.querySelector('.xt'), 'py' + n, `${c.n}. ${c.name}`, '#/python/' + n); const b = main.querySelector('.know'), lab = () => (b.textContent = S.topics['py' + n] ? 'I know this chapter ✓ (undo)' : 'I know this chapter now'); lab(); b.onclick = () => { toggle('topics', 'py' + n); lab(); };
 }
 
 async function five() { main.innerHTML = `${back('#/learn', 'Learn')}<h1>DSA in five pictures</h1><div class="les">${await get('data/topics/_five.html', 1)}</div><p><a class="btn" href="#/topic/big-o">Next: Big-O</a></p>`; runnable(main); }
@@ -115,14 +116,14 @@ async function five() { main.innerHTML = `${back('#/learn', 'Learn')}<h1>DSA in 
 async function watch(id) {
   const T = (await data('topics')).topics;
   if (!id) {
-    main.classList.add('wide');
-    main.innerHTML = `<h1>See it move</h1><p class="lead">${VIZ.length} animations. Each one shows the picture, one easy sentence and the Python line for every step. You can type in your own numbers.</p><label class="row" style="margin:14px 0"><span>Go to</span><select class="jt">${T.filter(t => vizOf(t.id).length).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label><div class="wgrid">${T.filter(t => vizOf(t.id).length).map(t => `<section class="sec" id="w-${t.id}"><h2>${esc(t.name)}</h2><div class="cards" data-t="${t.id}" style="min-height:215px"></div></section>`).join('')}</div>`;
+    const can = await P.canSolve(); main.classList.add('wide');
+    main.innerHTML = `<h1>See it move</h1><p class="lead">Each animation shows the picture, one easy sentence and the Python line for every step. You can type in your own numbers.</p><a class="card qlink" href="#/questions"><span><b>${can.size} LeetCode questions</b><small>Every one has its own animation and an easy explanation.</small></span><span aria-hidden="true">›</span></a><h2 style="margin-top:28px">${VIZ.length} animations about the ideas</h2><label class="row" style="margin:14px 0"><span>Go to</span><select class="jt">${T.filter(t => vizOf(t.id).length).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label><div class="wgrid">${T.filter(t => vizOf(t.id).length).map(t => `<section class="sec" id="w-${t.id}"><h2>${esc(t.name)}</h2><div class="cards" data-t="${t.id}" style="min-height:215px"></div></section>`).join('')}</div>`;
     const io = new IntersectionObserver(E => E.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); e.target.innerHTML = vizOf(e.target.dataset.t).map(vcard).join(''); e.target.style.minHeight = ''; fitThumbs(e.target); } }), { rootMargin: '700px' }); main.querySelectorAll('.cards').forEach(c => io.observe(c));
     main.querySelector('.jt').onchange = e => document.getElementById('w-' + e.target.value).scrollIntoView(); return { destroy: () => io.disconnect() };
   }
   const i = VIZ.findIndex(v => v.id === id), v = VIZ[i]; if (!v) { location.replace('#/watch'); return; } const t = T.find(x => x.id === v.topic);
   const O = T.flatMap(x => vizOf(x.id)), nx = O[O.indexOf(v) + 1];
-  main.classList.add('wide'); main.innerHTML = `${back('#/watch', 'All animations')}<h1>${esc(v.name)}</h1><p class="g" style="margin:4px 0 14px">Topic: <a href="#/topic/${t.id}">${esc(t.name)}</a></p><div class="px"></div><div class="row" style="margin-top:20px">${nx ? `<a class="btn alt" href="#/watch/${nx.id}">Next: ${esc(nx.name)}</a>` : ''}</div>`; player(main.querySelector('.px'), v);
+  main.classList.add('wide'); main.innerHTML = `${back('#/watch', 'All animations')}<h1>${esc(v.name)}</h1><p class="g" style="margin:4px 0 14px">Topic: <a href="#/topic/${t.id}">${esc(t.name)}</a></p><div class="px"></div><div class="xt"></div><div class="row" style="margin-top:20px">${nx ? `<a class="btn alt" href="#/watch/${nx.id}">Next: ${esc(nx.name)}</a>` : ''}</div>`; player(main.querySelector('.px'), v); extras(main.querySelector('.xt'), 'v-' + v.id, v.name, '#/watch/' + v.id);
 }
 
 /* ---- words, search, settings ---- */
@@ -138,7 +139,10 @@ async function search(q0 = '') {
   P.ticks(r); inp.value = q0; inp.oninput = go; go(); inp.focus();
 }
 
-const look = () => { html.dataset.size = S.size || 1; const t = S.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); html.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0c1623' : '#f2f6fb'; };
+const isDark = () => (S.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+document.querySelector('.thm').onclick = () => { S.theme = isDark() ? 'light' : 'dark'; save(); look(); const b = main.querySelector(`[data-theme="${S.theme}"]`); b?.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+const look = () => { html.dataset.size = S.size || 1; const t = S.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); html.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#070d18' : '#f2f6fb'; const b = document.querySelector('.thm'); b.setAttribute('aria-label', t === 'dark' ? 'Switch to light colours' : 'Switch to dark colours'); b.title = b.getAttribute('aria-label'); b.innerHTML = t === 'dark' ? SUN : MOON; };
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.800v2.400M12 18.800v2.400M2.800 12h2.400M18.800 12h2.400M5.500 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700"/></svg>', MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg>';
 const BIG = ['vendor/pyodide/pyodide.mjs', 'vendor/pyodide/pyodide.asm.mjs', 'vendor/pyodide/pyodide.asm.wasm', 'vendor/pyodide/python_stdlib.zip', 'vendor/pyodide/pyodide-lock.json', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', ...[1, 2, 3, 4].map(bookUrl)];
 async function settings() {
   const pick = (n, L, cur) => `<div class="seg" role="group" aria-label="${n}">${L.map(([v, t]) => `<button data-${n.toLowerCase()}="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join('')}</div>`;
@@ -163,7 +167,7 @@ async function settings() {
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 
 /* ---- router ---- */
-const R = { '': [home, 'Today', 'today'], five: [five, 'DSA in five pictures', 'learn'], plan: [planPage, 'The plan', 'today'], day: [dayPage, 'Day', 'today'], learn: [learn, 'Learn', 'learn'], topic: [topic, 'Topic', 'learn'], python: [python, 'Python', 'learn'], watch: [watch, 'See it move', 'watch'], practice: [() => P.practice(main), 'Practice', 'practice'], solve: [n => P.solvePage(main, n), 'Solve', 'practice'], questions: [() => P.questions(main), 'All questions', 'practice'], cards: [n => P.cards(main, n), 'Flashcards', 'practice'], quiz: [n => P.quiz(main, n), 'Quiz', 'practice'], tests: [n => P.tests(main, n), 'Self-tests', 'practice'], code: [() => P.playground(main), 'Python page', 'practice'], books: [() => books(main), 'Books', 'books'], book: [null, 'Book', 'books'], words: [words, 'Word list', 'today'], search: [search, 'Search', ''], settings: [settings, 'Settings', ''] };
+const R = { '': [home, 'Today', 'today'], five: [five, 'DSA in five pictures', 'learn'], plan: [planPage, 'The plan', 'today'], day: [dayPage, 'Day', 'today'], learn: [learn, 'Learn', 'learn'], topic: [topic, 'Topic', 'learn'], python: [python, 'Python', 'learn'], watch: [watch, 'See it move', 'watch'], practice: [() => P.practice(main), 'Practice', 'practice'], solve: [n => P.solvePage(main, n), 'Solve', 'practice'], q: [n => P.qPage(main, n, player), 'Question', 'practice'], notes: [() => P.notes(main), 'My notes', 'practice'], questions: [() => P.questions(main), 'All questions', 'practice'], cards: [n => P.cards(main, n), 'Flashcards', 'practice'], quiz: [n => P.quiz(main, n), 'Quiz', 'practice'], tests: [n => P.tests(main, n), 'Self-tests', 'practice'], code: [() => P.playground(main), 'Python page', 'practice'], books: [() => books(main), 'Books', 'books'], book: [null, 'Book', 'books'], words: [words, 'Word list', 'today'], search: [search, 'Search', ''], settings: [settings, 'Settings', ''] };
 const pos = new Map(); let last = null, clicked = false;
 history.scrollRestoration = 'manual';
 addEventListener('click', e => { const a = e.target.closest?.('a[href^="#/"]'); if (a) { pos.set(location.hash, scrollY); clicked = true; if (a.getAttribute('href') === location.hash) route(); } }, true);

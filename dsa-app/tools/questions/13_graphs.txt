@@ -1,0 +1,1438 @@
+=== 994 | oranges_rotting(grid)
+T 2 is a bad orange, 1 a good one, 0 is empty. Every minute a bad orange spoils its neighbours (up, down, left, right). After how many minutes is no good orange left? Never: −1.
+I A bad smell goes through a house, one room further every minute, from all bad oranges at the same time.
+K BFS with all bad ones in the line at the start. Count the rounds.
+O rows × cols | rows × cols
+def oranges_rotting(grid):
+    rows, cols = len(grid), len(grid[0])
+    ring = [(r, c) for r in range(rows) for c in range(cols) if grid[r][c] == 2]  # These oranges are bad at the start: {ring}.
+    good = sum(row.count(1) for row in grid)  # There are {good} good oranges.
+    minutes = 0
+    while ring and good:  # Are there new bad oranges, and are there good ones left ({good})?
+        minutes += 1
+        after = []
+        for r, c in ring:
+            for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= y < rows and 0 <= x < cols and grid[y][x] == 1:  # Is there a good orange in row {y}, column {x}?
+                    grid[y][x] = 2  # It gets bad in minute {minutes}.
+                    good -= 1
+                    after.append((y, x))
+        ring = after
+    return minutes if good == 0 else -1  # Is no good orange left ({good} left)?
+P cell:grid:r:c cell:grid:y:x
+t [[2,1,1],[1,1,0],[0,1,1]] => 4
+t [[2,1,1],[0,1,1],[1,0,1]] => -1
+t [[0,2]] => 0
+a [[2,1,0],[1,1,1]]
+g (G(3,4,[0,1,1,2]),)
+B def brute(g):
+    R_, C = len(g), len(g[0]); m = 0
+    while True:
+        n = {(r,c) for r in range(R_) for c in range(C) if g[r][c] == 1 and any(0<=y<R_ and 0<=x<C and g[y][x]==2 for y,x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)))}
+        if not n: return -1 if any(1 in r for r in g) else m
+        for r, c in n: g[r][c] = 2
+        m += 1
+
+=== 130 | solve(board) | r=arg0
+T Turn every group of "O" into "X" if it is closed in by X on all sides. A group that touches the edge of the board stays. Change the board itself.
+I Flood from the edge: whatever the water can reach is safe. Everything else is caught.
+K Start at the edge and mark all safe O. Then turn the rest.
+O rows × cols | rows × cols
+def solve(board):
+    rows, cols = len(board), len(board[0])
+    stack = [(r, c) for r in range(rows) for c in range(cols) if r in (0, rows - 1) or c in (0, cols - 1)]  # All cells on the edge go on the pile.
+    while stack:  # Is a cell left on the pile?
+        r, c = stack.pop()
+        if 0 <= r < rows and 0 <= c < cols and board[r][c] == "O":  # Is there an O in row {r}, column {c}?
+            board[r][c] = "S"  # S means safe.
+            stack += [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+    for r in range(rows):
+        for c in range(cols):
+            board[r][c] = "O" if board[r][c] == "S" else "X"  # Row {r}, column {c} becomes {board[r][c]}.
+P cell:board:r:c hide:stack
+t [["X","X","X","X"],["X","O","O","X"],["X","X","O","X"],["X","O","X","X"]] => [["X","X","X","X"],["X","X","X","X"],["X","X","X","X"],["X","O","X","X"]]
+t [["X"]] => [["X"]]
+t [["O","O"],["O","X"]]
+a [["X","X","X"],["X","O","X"],["X","X","O"]]
+g (G(4,4,"XOO"),)
+B def brute(b):
+    R_, C = len(b), len(b[0]); S = {(r,c) for r in range(R_) for c in range(C) if b[r][c] == "O" and (r in (0,R_-1) or c in (0,C-1))}
+    while True:
+        N = {(r,c) for r in range(R_) for c in range(C) if b[r][c] == "O" and (r,c) not in S and S & {(r+1,c),(r-1,c),(r,c+1),(r,c-1)}}
+        if not N: return [["O" if (r,c) in S else "X" for c in range(C)] for r in range(R_)]
+        S |= N
+
+=== 127 | ladder_length(begin, end, words)
+T Change one letter at a time, and every new word must be in the list. How many words has the shortest way from begin to end? No way: 0.
+I A game with words as towns: two towns have a road if they differ in one letter. Look for the shortest trip.
+K Shortest way with equal steps = BFS. Try all 26 letters in every place.
+O words × length² × 26 | words × length
+from collections import deque
+def ladder_length(begin, end, words):
+    left = set(words)  # Words that we have not used yet: {left}.
+    line = deque([(begin, 1)])
+    while line:  # Is a word waiting in the line?
+        word, steps = line.popleft()  # Take {word}. It is word number {steps} on its way.
+        if word == end:  # Is {word} the goal {end}?
+            return steps
+        for other in sorted(left):
+            if sum(a != b for a, b in zip(word, other)) == 1:  # Does {other} differ from {word} in exactly one letter?
+                left.remove(other)
+                line.append((other, steps + 1))
+    return 0
+t "hit", "cog", ["hot","dot","dog","lot","log","cog"] => 5
+t "hit", "cog", ["hot","dot","dog","lot","log"] => 0
+t "a", "c", ["a","b","c"] => 2
+a "hit", "dog", ["hot","dot","dog"]
+g (lambda b,e,w: (b, e, sorted(set(w)-{b})) if b!=e else (b,'zz',['zz']))(W(2,2,'abc'),W(2,2,'abc'),[W(2,2,'abc') for _ in range(ri(1,8))])
+B def brute(b, e, w):
+    best = 0
+    if e not in w: return 0
+    d = {b: 1}; ch = True
+    while ch:
+        ch = False
+        for x in list(d):
+            for y in w:
+                if sum(p != q for p, q in zip(x, y)) == 1 and d.get(y, 99) > d[x] + 1: d[y] = d[x] + 1; ch = True
+    return d.get(e, 0)
+
+=== 133 | clone_graph(node) | a=graph r=graph
+T Make a full copy of a graph: new nodes with the same values and the same lines. You get one node of it.
+I Copy a map of friends: write every person only once on the new map, and look them up in your notebook the second time.
+K Dictionary old → new. Is it in there? Use it. Else make a copy.
+O nodes + lines | nodes
+def clone_graph(node):
+    copies = {}
+    def copy(old):
+        if old in copies:  # Is there already a copy of {old}?
+            return copies[old]
+        new = Node(old.val)
+        copies[old] = new  # Write it into the notebook first: node {old.val} has a copy now.
+        for other in old.neighbors:
+            new.neighbors.append(copy(other))  # The copy of {old.val} knows the copy of {other.val} now.
+        return new
+    return copy(node) if node else None
+P hide:copies
+t [[2,4],[1,3],[2,4],[1,3]] => [[2,4],[1,3],[2,4],[1,3]]
+t [[]] => [[]]
+t [] => []
+a [[2,3],[1],[1]]
+g (pick([[[2],[1,3],[2]],[[2,3],[1,3],[1,2]],[[2,3,4],[1],[1,4],[1,3]],[[2],[1]]]),)
+b node
+
+=== 733 | flood_fill(image, sr, sc, color)
+T Paint the cell [sr, sc] and everything next to it that has the same old colour (up, down, left, right) with the new colour.
+I The paint bucket in a drawing program: one click, and the paint runs until it finds another colour.
+K Remember the old colour. Same colour next door? Paint it and go on.
+O rows × cols | rows × cols
+def flood_fill(image, sr, sc, color):
+    old = image[sr][sc]  # The old colour is {old}, the new one is {color}.
+    if old == color:  # Is it already the new colour?
+        return image
+    stack = [(sr, sc)]
+    image[sr][sc] = color
+    while stack:  # Is there a cell to look around from?
+        r, c = stack.pop()
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < len(image) and 0 <= x < len(image[0]) and image[y][x] == old:  # Does row {y}, column {x} have the old colour?
+                image[y][x] = color  # Paint it.
+                stack.append((y, x))
+    return image
+P cell:image:r:c cell:image:y:x
+t [[1,1,1],[1,1,0],[1,0,1]], 1, 1, 2 => [[2,2,2],[2,2,0],[2,0,1]]
+t [[0,0,0],[0,0,0]], 0, 0, 0 => [[0,0,0],[0,0,0]]
+t [[1,0],[1,1]], 0, 0, 3
+g (lambda g: (g, ri(0,len(g)-1), ri(0,len(g[0])-1), ri(0,2)))(G(4,4,[0,1]))
+B def brute(g, a, b, k):
+    S = {(a,b)}; o = g[a][b]
+    while True:
+        N = {(r,c) for r in range(len(g)) for c in range(len(g[0])) if g[r][c] == o and (r,c) not in S and S & {(r+1,c),(r-1,c),(r,c+1),(r,c-1)}}
+        if not N: break
+        S |= N
+    return [[k if (r,c) in S else g[r][c] for c in range(len(g[0]))] for r in range(len(g))]
+
+=== 542 | update_matrix(mat)
+T For every cell: how many steps is it to the nearest 0?
+I Every 0 is a bus stop. All stops send people out at the same time. The first one who comes to a house tells the distance.
+K Start the BFS from ALL zeros at once, not from the ones.
+O rows × cols | rows × cols
+from collections import deque
+def update_matrix(mat):
+    rows, cols = len(mat), len(mat[0])
+    dist = [[0 if v == 0 else -1 for v in row] for row in mat]  # −1 means: nobody was here yet.
+    line = deque((r, c) for r in range(rows) for c in range(cols) if mat[r][c] == 0)  # All zeros go into the line.
+    while line:  # Is a cell waiting?
+        r, c = line.popleft()
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < rows and 0 <= x < cols and dist[y][x] == -1:  # Is row {y}, column {x} new?
+                dist[y][x] = dist[r][c] + 1  # It is {dist[y][x]} step(s) away.
+                line.append((y, x))
+    return dist
+P cell:dist:r:c cell:dist:y:x hide:line,mat
+t [[0,0,0],[0,1,0],[1,1,1]] => [[0,0,0],[0,1,0],[1,2,1]]
+t [[0,0,0],[0,1,0],[0,0,0]] => [[0,0,0],[0,1,0],[0,0,0]]
+t [[0]]
+a [[0,1,1],[1,1,1]]
+g (lambda g: (g[0].__setitem__(0,0), g)[1:])(G(4,4,[0,1,1,1]))
+b [[min(abs(r-y)+abs(c-x) for y in range(len(mat)) for x in range(len(mat[0])) if mat[y][x]==0) for c in range(len(mat[0]))] for r in range(len(mat))]
+
+=== 785 | is_bipartite(graph)
+T Can you put the nodes into two groups so that every line goes from one group to the other?
+I Two teams, red and blue: neighbours are never in the same team. Colour one, and the others follow by themselves.
+K Give every neighbour the other colour. Same colour next door: False.
+O nodes + lines | nodes
+def is_bipartite(graph):
+    team = {}
+    for start in range(len(graph)):
+        if start in team:  # Does node {start} already have a team?
+            continue
+        team[start] = "A"  # Node {start} goes to team A.
+        stack = [start]
+        while stack:  # Is there a node whose neighbours we must check?
+            a = stack.pop()
+            for b in graph[a]:
+                if b not in team:  # Does node {b} have no team yet?
+                    team[b] = "B" if team[a] == "A" else "A"  # {b} goes to the other team: {team[b]}.
+                    stack.append(b)
+                elif team[b] == team[a]:  # Are {a} and {b} in the same team ({team[a]})?
+                    return False
+    return True
+P graph:graph:x:adj cur:a to:b badge:team
+t [[1,2,3],[0,2],[0,1,3],[0,2]] => False
+t [[1,3],[0,2],[1,3],[0,2]] => True
+t [[]] => True
+a [[1,3],[0,2],[1,3],[0,2]]
+g (lambda n,E: ([[b for b in range(n) if (a,b) in E or (b,a) in E] for a in range(n)],))(*(lambda n: (n,{(a,b) for a in range(n) for b in range(a+1,n) if R.random()<.35}))(ri(1,6)))
+b any(all(p[a]!=p[b] for a in range(len(graph)) for b in graph[a]) for p in it.product([0,1],repeat=len(graph)))
+
+=== 417 | pacific_atlantic(heights) | c=sorted
+T Rain flows to neighbours that are not higher. The left and upper edge touch the Pacific, the right and lower edge the Atlantic. From which cells does rain reach both?
+I Turn it around: climb up from each sea. Cells that both climbers reach are the answer.
+K Go backwards from the edges, only to equal or higher cells. Then take both sets together.
+O rows × cols | rows × cols
+def pacific_atlantic(heights):
+    rows, cols = len(heights), len(heights[0])
+    def climb(stack):
+        seen = set(stack)
+        while stack:  # Is there a cell to climb from?
+            r, c = stack.pop()
+            for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= y < rows and 0 <= x < cols and (y, x) not in seen and heights[y][x] >= heights[r][c]:  # Is row {y}, column {x} new and not lower?
+                    seen.add((y, x))
+                    stack.append((y, x))
+        return seen
+    pacific = climb([(0, c) for c in range(cols)] + [(r, 0) for r in range(rows)])  # From the Pacific we reach {len(pacific)} cells.
+    atlantic = climb([(rows - 1, c) for c in range(cols)] + [(r, cols - 1) for r in range(rows)])  # From the Atlantic we reach {len(atlantic)} cells.
+    return [[r, c] for r, c in sorted(pacific & atlantic)]  # These cells are in both.
+P cell:heights:r:c mark:seen hide:stack,seen,pacific,atlantic
+t [[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]] => [[0,4],[1,3],[1,4],[2,2],[3,0],[3,1],[4,0]]
+t [[1]] => [[0,0]]
+t [[1,2],[3,1]]
+a [[1,2,3],[2,5,1]]
+g (G(4,4,[1,2,3,4,5]),)
+B def brute(h):
+    R_, C = len(h), len(h[0]); o = []
+    for a in range(R_):
+        for b in range(C):
+            S = {(a,b)}; L = [(a,b)]
+            for r, c in L:
+                for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                    if 0<=y<R_ and 0<=x<C and (y,x) not in S and h[y][x] <= h[r][c]: S.add((y,x)); L.append((y,x))
+            if any(r == 0 or c == 0 for r, c in S) and any(r == R_-1 or c == C-1 for r, c in S): o.append([a,b])
+    return o
+
+=== 802 | eventual_safe_nodes(graph)
+T graph[i] lists where you can go from node i. A node is safe if every way from it comes to an end (no endless circle). Give back all safe nodes, sorted.
+I One-way streets: a place is safe if no street from it can take you round and round for ever.
+K Three states: new, on the way, safe. Meeting "on the way" again = circle.
+O nodes + lines | nodes
+def eventual_safe_nodes(graph):
+    state = {}
+    def safe(a):
+        if a in state:  # Do we already know something about {a}?
+            return state[a] == "safe"  # {a} is marked "{state[a]}".
+        state[a] = "way"  # {a} is on our way now.
+        for b in graph[a]:
+            if not safe(b):  # Can we get into a circle from {b}?
+                return False
+        state[a] = "safe"  # All ways from {a} come to an end.
+        return True
+    return [a for a in range(len(graph)) if safe(a)]
+P graph:graph:x:adj:dir cur:a to:b badge:state
+t [[1,2],[2,3],[5],[0],[5],[],[]] => [2,4,5,6]
+t [[1,2,3,4],[1,2],[3,4],[0,4],[]] => [4]
+t [[]]
+a [[1,2],[2,3],[4],[0],[]]
+g (lambda n: ([[b for b in range(n) if R.random()<.25] for a in range(n)],))(ri(1,6))
+B def brute(g):
+    o = []
+    for s in range(len(g)):
+        L = {s}; 
+        for _ in range(len(g)): L = {b for a in L for b in g[a]}
+        if not L: o.append(s)
+    return o
+
+=== 277 | find_celebrity(knows)
+T knows[a][b] is 1 if person a knows person b. A star is known by everybody and knows nobody (only themselves). Who is the star? Nobody: −1.
+I Ask at a party: "Do you know that person?" Yes: you are not the star. No: that person is not the star. Every question removes one.
+K One walk leaves one candidate. A second walk checks them.
+O n | 1
+def find_celebrity(knows):
+    n = len(knows)
+    star = 0
+    for b in range(1, n):
+        if knows[star][b]:  # Does {star} know {b}?
+            star = b  # Then the old one is no star. New candidate: {star}.
+    for other in range(n):
+        if other != star and (knows[star][other] or not knows[other][star]):  # Does {star} know {other}, or does {other} not know {star}?
+            return -1
+    return star
+P cell:knows:star:b cell:knows:star:other
+t [[1,1,0],[0,1,0],[1,1,1]] => 1
+t [[1,0,1],[1,1,0],[0,1,1]] => -1
+t [[1]]
+g (lambda n,s: ([[1 if a==b else (0 if a==s else 1 if b==s else ri(0,1)) if R.random()<.97 else ri(0,1) for b in range(n)] for a in range(n)],))(*(lambda n:(n,ri(0,n-1)))(ri(1,6)))
+b next((s for s in range(len(knows)) if all(s==o or (not knows[s][o] and knows[o][s]) for o in range(len(knows)))),-1)
+
+=== 1020 | num_enclaves(grid)
+T 1 is land, 0 is water. From how many land cells can you never walk off the edge of the grid?
+I The sea comes in from the edge and eats all land it touches. Count what is left.
+K Sink all land that touches the edge. Count the rest.
+O rows × cols | rows × cols
+def num_enclaves(grid):
+    rows, cols = len(grid), len(grid[0])
+    stack = [(r, c) for r in range(rows) for c in range(cols) if r in (0, rows - 1) or c in (0, cols - 1)]  # All cells on the edge go on the pile.
+    while stack:  # Is a cell left on the pile?
+        r, c = stack.pop()
+        if 0 <= r < rows and 0 <= c < cols and grid[r][c] == 1:  # Is there land in row {r}, column {c}?
+            grid[r][c] = 0  # Sink it.
+            stack += [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)]
+    return sum(map(sum, grid))  # What is left is {_} cell(s).
+P cell:grid:r:c hide:stack
+t [[0,0,0,0],[1,0,1,0],[0,1,1,0],[0,0,0,0]] => 3
+t [[0,1,1,0],[0,0,1,0],[0,0,1,0],[0,0,0,0]] => 0
+t [[1]]
+a [[0,0,0],[1,0,0],[0,1,0],[0,0,0]]
+g (G(5,5,[0,1]),)
+B def brute(g):
+    R_, C = len(g), len(g[0]); k = 0
+    for a in range(R_):
+        for b in range(C):
+            if g[a][b]:
+                S = {(a,b)}; L = [(a,b)]; free = False
+                for r, c in L:
+                    for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                        if not (0<=y<R_ and 0<=x<C): free = True
+                        elif g[y][x] and (y,x) not in S: S.add((y,x)); L.append((y,x))
+                k += not free
+    return k
+
+=== 547 | find_circle_num(linked)
+T linked[a][b] is 1 if there is a road between town a and town b. Towns that can reach each other are one group. How many groups are there?
+I Drop a rumour in one town and see who hears it. How many rumours do you need until everybody has heard one?
+K New node? Count 1, then visit everything you can reach.
+O n² | n
+def find_circle_num(linked):
+    seen = set()
+    groups = 0
+    for a in range(len(linked)):
+        if a in seen:  # Was town {a} already visited?
+            continue
+        groups += 1  # A new group: number {groups}.
+        seen.add(a)
+        stack = [a]
+        while stack:  # Is there a town to look around from?
+            x = stack.pop()
+            for y in range(len(linked)):
+                if linked[x][y] and y not in seen:  # Is there a road from {x} to {y}, and is {y} new?
+                    seen.add(y)
+                    stack.append(y)
+    return groups
+P cell:linked:x:y
+t [[1,1,0],[1,1,0],[0,0,1]] => 2
+t [[1,0,0],[0,1,0],[0,0,1]] => 3
+t [[1]]
+g (lambda n,E: ([[int(a==b or (min(a,b),max(a,b)) in E) for b in range(n)] for a in range(n)],))(*(lambda n:(n,{(a,b) for a in range(n) for b in range(a+1,n) if R.random()<.3}))(ri(1,6)))
+B def brute(m):
+    g = list(range(len(m)))
+    for a in range(len(m)):
+        for b in range(len(m)):
+            if m[a][b]: o, n = g[a], g[b]; g = [n if x == o else x for x in g]
+    return len(set(g))
+
+=== 695 | max_area_of_island(grid)
+T 1 is land, 0 is water. Land touches up, down, left and right. How many cells has the biggest island?
+I Walk over each island once and count your steps.
+K Like "number of islands", but count the cells while you sink them.
+O rows × cols | rows × cols
+def max_area_of_island(grid):
+    rows, cols = len(grid), len(grid[0])
+    def area(r, c):
+        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] == 0:  # Is row {r}, column {c} outside or water?
+            return 0
+        grid[r][c] = 0  # Count this cell and sink it.
+        return 1 + area(r + 1, c) + area(r - 1, c) + area(r, c + 1) + area(r, c - 1)  # From here we counted {_} cell(s).
+    best = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 1:  # Is there an island in row {r}, column {c}?
+                best = max(best, area(r, c))  # The biggest island so far has {best} cell(s).
+    return best
+P cell:grid:r:c
+t [[1,1,0],[0,1,0],[0,0,1]] => 3
+t [[0,0,0,0,0,0,0,0]] => 0
+t [[1]]
+a [[1,1,0],[0,0,1]]
+g (G(4,5,[0,1]),)
+B def brute(g):
+    b = 0; S = {(r,c) for r in range(len(g)) for c in range(len(g[0])) if g[r][c]}
+    while S:
+        L = [S.pop()]
+        for r, c in L:
+            for p in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if p in S: S.remove(p); L.append(p)
+        b = max(b, len(L))
+    return b
+
+=== 286 | walls_and_gates(rooms) | r=arg0
+T 0 is a gate, −1 is a wall, 99 is an empty room. Write into every room how far the nearest gate is. Change the grid itself. (On LeetCode the number for an empty room is 2147483647.)
+I All gates open at the same time and people run out. The first one to arrive in a room writes the distance on the wall.
+K BFS from ALL gates at once.
+O rows × cols | rows × cols
+from collections import deque
+def walls_and_gates(rooms):
+    empty = 99
+    line = deque((r, c) for r in range(len(rooms)) for c in range(len(rooms[0])) if rooms[r][c] == 0)  # All gates go into the line.
+    while line:  # Is a cell waiting?
+        r, c = line.popleft()
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < len(rooms) and 0 <= x < len(rooms[0]) and rooms[y][x] == empty:  # Is row {y}, column {x} an empty room that nobody has visited?
+                rooms[y][x] = rooms[r][c] + 1  # It is {rooms[y][x]} step(s) from a gate.
+                line.append((y, x))
+P cell:rooms:r:c cell:rooms:y:x
+t [[99,-1,0,99],[99,99,99,-1],[99,-1,99,-1],[0,-1,99,99]] => [[3,-1,0,1],[2,2,1,-1],[1,-1,2,-1],[0,-1,3,4]]
+t [[-1]] => [[-1]]
+t [[0,99]]
+a [[99,-1,0],[99,99,99]]
+g (G(4,4,[99,99,99,-1,0]),)
+B def brute(g):
+    ch = True
+    while ch:
+        ch = False
+        for r in range(len(g)):
+            for c in range(len(g[0])):
+                for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                    if g[r][c] > 0 and 0<=y<len(g) and 0<=x<len(g[0]) and g[y][x] >= 0 and g[y][x]+1 < g[r][c]: g[r][c] = g[y][x]+1; ch = True
+    return g
+
+=== 332 | find_itinerary(tickets)
+T Every ticket is [from, to]. Start at JFK and use every ticket exactly once. If there are several ways, take the first one in the alphabet.
+I Walk until you are stuck. The place where you are stuck must be the end. Write the trip down from the back.
+K Go to the smallest next airport. Stuck: write it down. Turn the list around at the end.
+O tickets × log tickets | tickets
+def find_itinerary(tickets):
+    to = {}
+    for a, b in sorted(tickets, reverse=True):
+        to.setdefault(a, []).append(b)  # From {a} we can fly to {to[a]}. The last one is the first in the alphabet.
+    trip = []
+    stack = ["JFK"]
+    while stack:  # Are we still on the way?
+        here = stack[-1]
+        if to.get(here):  # Is there a ticket left from {here}?
+            stack.append(to[here].pop())
+        else:
+            trip.append(stack.pop())  # Stuck in {here}. Write it down: {trip}.
+    return trip[::-1]  # Read the trip from the back.
+t [["MUC","LHR"],["JFK","MUC"],["SFO","SJC"],["LHR","SFO"]] => ["JFK","MUC","LHR","SFO","SJC"]
+t [["JFK","SFO"],["JFK","ATL"],["SFO","ATL"],["ATL","JFK"],["ATL","SFO"]] => ["JFK","ATL","JFK","SFO","ATL","SFO"]
+t [["JFK","A"]]
+a [["JFK","KUL"],["JFK","NRT"],["NRT","JFK"]]
+g (lambda p: ([list(x) for x in R.sample(list(zip(p,p[1:])),len(p)-1)],))(["JFK"]+[pick(["JFK","ATL","SFO","LAX"]) for _ in range(ri(1,6))])
+B def brute(T):
+    b = None
+    for p in it.permutations(T):
+        if p[0][0] == "JFK" and all(x[1] == y[0] for x, y in zip(p, p[1:])):
+            r = ["JFK"] + [x[1] for x in p]; b = r if b is None else min(b, r)
+    return b
+
+=== 2467 | most_profitable_path(edges, bob, amount)
+T A tree with the root 0. Alice walks from 0 to a leaf, Bob walks from his node to 0, both one step per second. Who comes first gets amount[node]. If they meet, each gets half. What is the most Alice can get?
+I First write down when Bob is in each room. Then let Alice try every way and look at the clock in each room.
+K Bob's times first. Then a walk with (node, time, money).
+O n | n
+def most_profitable_path(edges, bob, amount):
+    near = {i: [] for i in range(len(amount))}
+    for a, b in edges:
+        near[a].append(b)
+        near[b].append(a)
+    when = {}
+    def go(node, before, time):
+        if node == 0:  # Is Bob at the root?
+            when[node] = time
+            return True
+        for x in near[node]:
+            if x != before and go(x, node, time + 1):  # Does the way from {node} over {x} lead to the root?
+                when[node] = time  # Bob is at node {node} at second {time}.
+                return True
+        return False
+    go(bob, -1, 0)
+    best = float("-inf")
+    stack = [(0, -1, 0, 0)]
+    while stack:  # Is there a way for Alice that we did not try?
+        node, before, time, money = stack.pop()
+        if node not in when or time < when[node]:  # Is Alice at node {node} before Bob?
+            money += amount[node]  # She gets all of it: {money}.
+        elif time == when[node]:  # Do they come at the same time?
+            money += amount[node] // 2  # She gets half of it: {money}.
+        after = [x for x in near[node] if x != before]
+        if not after:  # Is {node} a leaf?
+            best = max(best, money)  # Alice stops with {money}. Best: {best}.
+        for x in after:
+            stack.append((x, node, time + 1, money))
+    return best
+P graph:near:x:adj cur:node badge:amount hide:edges,after
+t [[0,1],[1,2],[1,3],[3,4]], 3, [-2,4,2,-4,6] => 6
+t [[0,1]], 1, [-7280,2350] => -7280
+t [[0,1],[0,2]], 2, [2,4,-6]
+g (lambda n: ([[ri(0,i-1),i] for i in range(1,n)], ri(1,n-1), [2*ri(-5,5) for _ in range(n)]))(ri(2,7))
+B def brute(E, b, am):
+    N = {i: set() for i in range(len(am))}
+    for x, y in E: N[x].add(y); N[y].add(x)
+    def path(a, z, p=()):
+        if a == z: return [a]
+        for x in N[a] - set(p):
+            r = path(x, z, p + (a,))
+            if r: return [a] + r
+    B_ = path(b, 0); best = -10**9
+    for z in range(1, len(am)):
+        if len(N[z]) == 1:
+            s = 0
+            for t, x in enumerate(path(0, z)):
+                k = B_.index(x) if x in B_ else 99
+                s += am[x] if t < k else am[x] // 2 if t == k else 0
+            best = max(best, s)
+    return best
+
+=== 694 | num_distinct_islands(grid)
+T 1 is land, 0 is water. Two islands are the same if you can push one onto the other without turning it. How many different islands are there?
+I Write down each island as seen from its first cell: "0 down, 1 right; 1 down, 1 right …" Same text, same island.
+K Save the cells relative to the start cell. Put the shapes in a set.
+O rows × cols | rows × cols
+def num_distinct_islands(grid):
+    shapes = set()
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == 1:  # Is there a new island in row {r}, column {c}?
+                grid[r][c] = 0
+                stack = [(r, c)]
+                shape = []
+                while stack:  # Is there a cell to look around from?
+                    y, x = stack.pop()
+                    shape.append((y - r, x - c))  # Seen from the start: {y - r} down, {x - c} right.
+                    for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= a < len(grid) and 0 <= b < len(grid[0]) and grid[a][b] == 1:  # Is there land in row {a}, column {b}?
+                            grid[a][b] = 0
+                            stack.append((a, b))
+                shapes.add(tuple(sorted(shape)))  # There are {len(shapes)} different shapes so far.
+    return len(shapes)
+P cell:grid:r:c cell:grid:y:x hide:shapes
+t [[1,1,0,0,0],[1,1,0,0,0],[0,0,0,1,1],[0,0,0,1,1]] => 1
+t [[1,1,0,1,1],[1,0,0,0,0],[0,0,0,0,1],[1,1,0,1,1]] => 3
+t [[0]]
+a [[1,1,0,1],[0,0,0,1],[1,1,0,0]]
+g (G(5,5,[0,0,1]),)
+B def brute(g):
+    S = {(r,c) for r in range(len(g)) for c in range(len(g[0])) if g[r][c]}; o = set()
+    while S:
+        L = [S.pop()]
+        for r, c in L:
+            for p in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if p in S: S.remove(p); L.append(p)
+        a, b = min(r for r, c in L), min(c for r, c in L); o.add(frozenset((r-a, c-b) for r, c in L))
+    return len(o)
+
+=== 1091 | shortest_path_binary_matrix(grid)
+T Walk from the top left to the bottom right over cells with 0. You may go in all 8 directions. How many cells has the shortest way? No way: −1.
+I Water runs out of the first cell in rings. In which ring does it reach the last cell?
+K BFS with 8 neighbours. Mark a cell when you put it into the line.
+O n² | n²
+from collections import deque
+def shortest_path_binary_matrix(grid):
+    n = len(grid)
+    if grid[0][0] or grid[-1][-1]:  # Is the first or the last cell blocked?
+        return -1
+    line = deque([(0, 0, 1)])
+    grid[0][0] = 1
+    while line:  # Is a cell waiting?
+        r, c, steps = line.popleft()  # Row {r}, column {c} is cell number {steps} on its way.
+        if r == c == n - 1:  # Are we in the last corner?
+            return steps
+        for y in range(r - 1, r + 2):
+            for x in range(c - 1, c + 2):
+                if 0 <= y < n and 0 <= x < n and grid[y][x] == 0:  # Is row {y}, column {x} free?
+                    grid[y][x] = 1  # Mark it, so nobody takes it again.
+                    line.append((y, x, steps + 1))
+    return -1
+P cell:grid:r:c cell:grid:y:x
+t [[0,1],[1,0]] => 2
+t [[0,0,0],[1,1,0],[1,1,0]] => 4
+t [[1,0,0],[1,1,0],[1,1,0]] => -1
+a [[0,0,0],[1,1,0],[1,1,0]]
+g (lambda n: ([[0 if R.random()<.65 else 1 for _ in range(n)] for _ in range(n)],))(ri(1,5))
+B def brute(g):
+    n = len(g); d = {(0,0): 1} if not g[0][0] else {}; ch = True
+    while ch:
+        ch = False
+        for (r, c), k in list(d.items()):
+            for y in range(n):
+                for x in range(n):
+                    if max(abs(y-r), abs(x-c)) == 1 and not g[y][x] and d.get((y,x), 999) > k+1: d[y,x] = k+1; ch = True
+    return d.get((n-1,n-1), -1)
+
+=== 909 | snakes_and_ladders(board)
+T The board is numbered from the bottom left, one row to the right, the next one back to the left. Roll 1 to 6. If a field shows a number (not −1), you must jump there. How many rolls do you need at least to the last field?
+I Every field sends out six runners at once. The first runner who reaches the last field tells the number of rolls.
+K Number → (row, column), then a normal BFS.
+O n² | n²
+from collections import deque
+def snakes_and_ladders(board):
+    n = len(board)
+    rolls = {1: 0}
+    line = deque([1])
+    while line:  # Is a field waiting?
+        here = line.popleft()  # We stand on field {here} after {rolls[here]} roll(s).
+        if here == n * n:  # Is {here} the last field?
+            return rolls[here]
+        for to in range(here + 1, min(here + 6, n * n) + 1):
+            row, col = divmod(to - 1, n)
+            if row % 2 == 1:
+                col = n - 1 - col
+            jump = board[n - 1 - row][col]
+            if jump != -1:  # Is there a snake or a ladder on field {to}?
+                to = jump  # Jump to field {to}.
+            if to not in rolls:  # Is field {to} new?
+                rolls[to] = rolls[here] + 1
+                line.append(to)
+    return -1
+t [[-1,-1,-1,-1,-1,-1],[-1,-1,-1,-1,-1,-1],[-1,-1,-1,-1,-1,-1],[-1,35,-1,-1,13,-1],[-1,-1,-1,-1,-1,-1],[-1,15,-1,-1,-1,-1]] => 4
+t [[-1,-1],[-1,3]] => 1
+t [[-1]]
+a [[-1,-1,-1],[-1,9,-1],[-1,8,-1]]
+g (lambda n: ([[(-1 if R.random()<.7 else ri(1,n*n)) if (r,c) not in ((n-1,0),(0,0 if n%2==0 else n-1)) else -1 for c in range(n)] for r in range(n)],))(ri(2,5))
+B def brute(b):
+    n = len(b); F = [0]
+    for i in range(n): F += b[n-1-i][::1 if i%2==0 else -1]
+    S = {1}; seen = {1}; k = 0
+    while S:
+        if n*n in S: return k
+        S = {F[x] if F[x] > 0 else x for a in S for x in range(a+1, min(a+6, n*n)+1)} - seen; seen |= S; k += 1
+    return -1
+
+=== 365 | can_measure_water(x, y, target)
+T Two jugs hold x and y litres. You can fill them, empty them and pour from one into the other. Can you get exactly target litres in both together?
+I Try everything: from every state (a, b) there are only a few moves. Keep going until you see the target or nothing new comes.
+K Every state is a node, every move is a line: BFS or DFS. Shortcut: target must be in the times table of gcd(x, y).
+O x × y | x × y
+def can_measure_water(x, y, target):
+    seen = {(0, 0)}
+    stack = [(0, 0)]
+    while stack:  # Is there a state that we did not try?
+        a, b = stack.pop()  # Now there are {a} and {b} litres in the jugs.
+        if a + b == target:  # Is {a} + {b} the target?
+            return True
+        to_b = min(a, y - b)
+        to_a = min(b, x - a)
+        for state in ((x, b), (a, y), (0, b), (a, 0), (a - to_b, b + to_b), (a + to_a, b - to_a)):
+            if state not in seen:  # Is {state} new?
+                seen.add(state)
+                stack.append(state)
+    return False
+t 3, 5, 4 => True
+t 2, 6, 5 => False
+t 1, 2, 3 => True
+a 2, 3, 4
+g (ri(1,7), ri(1,7), ri(0,15))
+b target<=x+y and target%math.gcd(x,y)==0
+
+=== 827 | largest_island(grid)
+T 1 is land, 0 is water. You may turn one 0 into 1. How big can the biggest island get?
+I Give every island a name and write down its size. Then stand on each water cell and ask: which different islands would I join?
+K Name the islands (2, 3, …) and save the sizes. For each 0: 1 + sizes of the different neighbours.
+O n² | n²
+def largest_island(grid):
+    n = len(grid)
+    size = {0: 0}
+    name = 2
+    for r in range(n):
+        for c in range(n):
+            if grid[r][c] == 1:  # Is there an island without a name in row {r}, column {c}?
+                grid[r][c] = name
+                cells = [(r, c)]
+                for y, x in cells:
+                    for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= a < n and 0 <= b < n and grid[a][b] == 1:
+                            grid[a][b] = name
+                            cells.append((a, b))
+                size[name] = len(cells)  # Island {name} has {size[name]} cell(s).
+                name += 1
+    best = max(size.values())
+    for r in range(n):
+        for c in range(n):
+            if grid[r][c] == 0:  # Is row {r}, column {c} water?
+                near = {grid[a][b] for a, b in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)) if 0 <= a < n and 0 <= b < n}
+                total = 1 + sum(size[k] for k in near)  # This cell joins the islands {near}. Together: {total} cells.
+                best = max(best, total)
+    return best
+P cell:grid:r:c hide:cells
+t [[1,0],[0,1]] => 3
+t [[1,1],[1,0]] => 4
+t [[1,1],[1,1]] => 4
+a [[1,1,0],[0,0,1],[0,0,1]]
+g (lambda n: ([[ri(0,1) for _ in range(n)] for _ in range(n)],))(ri(1,4))
+B def brute(g):
+    n = len(g)
+    def big():
+        S = {(r,c) for r in range(n) for c in range(n) if g[r][c]}; b = 0
+        while S:
+            L = [S.pop()]
+            for r, c in L:
+                for p in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                    if p in S: S.remove(p); L.append(p)
+            b = max(b, len(L))
+        return b
+    b = big()
+    for r in range(n):
+        for c in range(n):
+            if not g[r][c]: g[r][c] = 1; b = max(b, big()); g[r][c] = 0
+    return b
+
+=== 2097 | valid_arrangement(pairs)
+T Put the pairs in an order so that every pair starts with the number that the pair before it ended with. There is always an answer.
+I Domino: find the first stone, walk until you are stuck, and write the walk down from the back.
+K Start where more pairs go out than come in. Stuck: write it down. Turn around.
+O pairs | pairs
+def valid_arrangement(pairs):
+    to = {}
+    extra = {}
+    for a, b in pairs:
+        to.setdefault(a, []).append(b)
+        extra[a] = extra.get(a, 0) + 1  # One more goes out of {a}.
+        extra[b] = extra.get(b, 0) - 1  # One more comes into {b}.
+    start = pairs[0][0]
+    for x in extra:
+        if extra[x] == 1:  # Does one more pair go out of {x} than come in?
+            start = x
+    walk = []
+    stack = [start]  # We start at {start}.
+    while stack:  # Are we still on the way?
+        if to.get(stack[-1]):  # Is a pair left that starts with {stack[-1]}?
+            stack.append(to[stack[-1]].pop())
+        else:
+            walk.append(stack.pop())  # Stuck. Write it down: {walk}.
+    walk.reverse()
+    return [[a, b] for a, b in zip(walk, walk[1:])]
+t [[5,1],[4,5],[11,9],[9,4]] => [[11,9],[9,4],[4,5],[5,1]]
+t [[1,3],[3,2],[2,1]]
+t [[1,2],[1,3],[2,1]] => [[1,2],[2,1],[1,3]]
+V def valid(args, got, want): return sorted(map(list, got)) == sorted(args[0]) and all(x[1] == y[0] for x, y in zip(got, got[1:]))
+g (lambda p: (R.sample(E,len(E)) if (E:=[list(x) for x in dict.fromkeys((a,b) for a,b in zip(p,p[1:]) if a!=b)]) and sum(a!=b for a,b in zip(p,p[1:]))==len(E) else [[1,2]],))([ri(1,5) for _ in range(ri(2,8))])
+b None
+
+=== 126 | find_ladders(begin, end, words) | c=sorted
+T Change one letter at a time, and every new word must be in the list. Find ALL shortest ways from begin to end.
+I Walk in rings like in Word Ladder, but every runner carries the whole way. When the first runner arrives, all runners of this ring may finish.
+K BFS ring by ring with ways. Remove words only after the whole ring is done.
+O words × length + answers | answers
+def find_ladders(begin, end, words):
+    left = set(words) - {begin}
+    ring = [[begin]]
+    while ring:  # Are there ways that can still go on?
+        done = [way for way in ring if way[-1] == end]
+        if done:  # Did a way reach {end}?
+            return done
+        after = []
+        for way in ring:
+            for w in sorted(left):
+                if sum(a != b for a, b in zip(way[-1], w)) == 1:  # Does {w} differ from {way[-1]} in exactly one letter?
+                    after.append(way + [w])  # A longer way: {way + [w]}.
+        ring = after
+        left -= {way[-1] for way in ring}  # Words that are left: {left}.
+    return []
+t "hit", "cog", ["hot","dot","dog","lot","log","cog"] => [["hit","hot","dot","dog","cog"],["hit","hot","lot","log","cog"]]
+t "hit", "cog", ["hot","dot","dog","lot","log"] => []
+t "a", "c", ["a","b","c"] => [["a","c"]]
+a "hit", "dog", ["hot","hig","dot","dog","hog"]
+g (lambda b,e,w: (b, e, sorted(set(w)-{b})) if b!=e else (b,'zz',['zz']))(W(2,2,'abc'),W(2,2,'abc'),[W(2,2,'abc') for _ in range(ri(1,8))])
+B def brute(b, e, w):
+    L = [[b]]
+    for _ in range(len(w) + 1):
+        D = [p for p in L if p[-1] == e]
+        if D: return D
+        L = [p + [x] for p in L for x in w if x not in p and sum(m != n for m, n in zip(p[-1], x)) == 1]
+    return []
+
+=== 269 | alien_order(words)
+T The words are sorted in the alphabet of an unknown language. Give back an order of its letters that fits. Impossible: "".
+I Compare two words next to each other: the first letter that is different tells you one rule, "this one comes before that one". Then put the letters in order like courses.
+K Rules from neighbours + topological sort. "abc" before "ab" is impossible.
+O all letters | different letters + rules
+def alien_order(words):
+    after = {ch: set() for w in words for ch in w}
+    for a, b in zip(words, words[1:]):
+        for x, y in zip(a, b):
+            if x != y:  # Compare {a} and {b}. Are {x} and {y} different?
+                after[x].add(y)  # A rule: {x} comes before {y}.
+                break
+        else:
+            if len(a) > len(b):  # Is {a} longer, although it starts like {b}?
+                return ""
+    waits = {ch: 0 for ch in after}
+    for ch in after:
+        for y in after[ch]:
+            waits[y] += 1
+    ready = [ch for ch in waits if waits[ch] == 0]  # These letters wait for nothing: {ready}.
+    for ch in ready:
+        for y in sorted(after[ch]):
+            waits[y] -= 1
+            if waits[y] == 0:  # Does {y} wait for nothing now?
+                ready.append(y)
+    return "".join(ready) if len(ready) == len(after) else ""  # {len(ready)} of {len(after)} letters have a place.
+P graph:after:x:adj:dir cur:ch to:y badge:waits
+t ["wrt","wrf","er","ett","rftt"] => "wertf"
+t ["z","x","z"] => ""
+t ["abc","ab"] => ""
+a ["wa","wb","ab"]
+V def valid(args, got, want):
+    if want == "": return got == ""
+    w = args[0]; L = set("".join(w)); k = lambda s: [got.index(c) for c in s]
+    return len(got) == len(L) and set(got) == L and all(k(a) <= k(b) for a, b in zip(w, w[1:]))
+g ([W(1,3,'abcd') for _ in range(ri(1,4))] if R.random()<.4 else sorted([W(1,3,'abcd') for _ in range(ri(1,4))], key=lambda w: [ "dbac".index(c) for c in w]),)
+b next((''.join(p) for p in it.permutations(sorted(set(''.join(words)))) if all([p.index(c) for c in a]<=[p.index(c) for c in b] for a,b in zip(words,words[1:]))),"")
+
+=== 210 | find_order(n, pairs)
+T There are n courses. [a, b] means: do b before a. Give back an order in which you can do all courses, or an empty list.
+I Getting dressed: always put on something that waits for nothing any more, and cross it off for the others.
+K Count what each course waits for. Zero: into the line. All done: that is the order.
+O courses + pairs | courses + pairs
+from collections import deque
+def find_order(n, pairs):
+    after = {c: [] for c in range(n)}
+    waits = [0] * n
+    for a, b in pairs:  # Course {b} comes before course {a}.
+        after[b].append(a)
+        waits[a] += 1
+    line = deque(c for c in range(n) if waits[c] == 0)  # These courses wait for nothing: {line}.
+    order = []
+    while line:  # Is there a course we can do now?
+        c = line.popleft()
+        order.append(c)  # Do course {c}.
+        for d in after[c]:
+            waits[d] -= 1
+            if waits[d] == 0:  # Is course {d} free now?
+                line.append(d)
+    return order if len(order) == n else []  # {len(order)} of {n} courses are done.
+P graph:pairs:n:dir:rev cur:c to:d badge:waits hide:after
+t 2, [[1,0]] => [0,1]
+t 4, [[1,0],[2,0],[3,1],[3,2]] => [0,1,2,3]
+t 2, [[1,0],[0,1]] => []
+a 4, [[1,0],[2,0],[3,1],[3,2]]
+V def valid(args, got, want): return got == want == [] or (want != [] and sorted(got) == list(range(args[0])) and all(got.index(b) < got.index(a) for a, b in args[1]))
+g (lambda n: (n, [list(p) for p in {(ri(0,n-1),ri(0,n-1)) for _ in range(ri(0,6))} if p[0]!=p[1]]))(ri(1,5))
+b next((list(p) for p in it.permutations(range(n)) if all(p.index(y)<p.index(x) for x,y in pairs)),[])
+
+=== 1462 | check_if_prerequisite(n, pairs, queries)
+T [a, b] means: course a comes before course b. For every question [x, y]: must x be done before y (directly or over other courses)?
+I Every course hands its list of "all courses before me" on to the next one.
+K Topological order, and carry a set of everything that comes before.
+O n × pairs | n²
+from collections import deque
+def check_if_prerequisite(n, pairs, queries):
+    after = {c: [] for c in range(n)}
+    waits = [0] * n
+    for a, b in pairs:
+        after[a].append(b)
+        waits[b] += 1
+    before = {c: set() for c in range(n)}
+    line = deque(c for c in range(n) if waits[c] == 0)  # These courses wait for nothing: {line}.
+    while line:  # Is there a course we can do now?
+        c = line.popleft()
+        for d in after[c]:
+            before[d] |= before[c] | {c}  # Before {d} come: {before[d]}.
+            waits[d] -= 1
+            if waits[d] == 0:  # Is course {d} free now?
+                line.append(d)
+    return [x in before[y] for x, y in queries]
+P graph:pairs:n:dir cur:c to:d badge:waits hide:after
+t 2, [[1,0]], [[0,1],[1,0]] => [False,True]
+t 3, [[1,2],[1,0],[2,0]], [[1,0],[1,2]] => [True,True]
+t 2, [], [[1,0],[0,1]] => [False,False]
+a 4, [[0,1],[1,2],[0,3]], [[0,2],[3,2]]
+g (lambda n: (n, [list(p) for p in {(a,b) for a in range(n) for b in range(a+1,n) if R.random()<.3}], [[ri(0,n-1),ri(0,n-1)] for _ in range(4)]))(ri(2,6))
+B def brute(n, P, Q):
+    S = {tuple(p) for p in P}
+    while True:
+        N = {(a, d) for a, b in S for c, d in S if b == c} - S
+        if not N: return [tuple(q) in S for q in Q]
+        S |= N
+
+=== 261 | valid_tree(n, edges)
+T n nodes and a list of lines. Is it a tree? (Everything is connected, and there is no circle.)
+I Tie balls together with strings. A string between two balls that already hang together makes a circle.
+K A tree has exactly n − 1 lines. Union-find: same group already = circle.
+O n + lines | n
+def valid_tree(n, edges):
+    if len(edges) != n - 1:  # Are there not exactly {n - 1} lines ({len(edges)})?
+        return False
+    boss = list(range(n))  # At first, everybody is their own boss.
+    def find(x):
+        while boss[x] != x:  # Is {x} not their own boss?
+            x = boss[x]
+        return x
+    for a, b in edges:
+        x, y = find(a), find(b)  # The boss of {a} is {x}, the boss of {b} is {y}.
+        if x == y:  # Are {a} and {b} already in the same group?
+            return False
+        boss[x] = y  # Join the groups: {y} is the boss of {x} now.
+    return True
+P graph:edges:n cur:a to:b forest:boss
+t 5, [[0,1],[0,2],[0,3],[1,4]] => True
+t 5, [[0,1],[1,2],[2,3],[1,3],[1,4]] => False
+t 1, [] => True
+a 4, [[0,1],[2,3],[1,2]]
+g (lambda n: (n, [list(p) for p in R.sample(list(it.combinations(range(n),2)), min(n*(n-1)//2, max(0,n-1+pick([0,0,0,1,-1]))))]))(ri(1,6))
+B def brute(n, E):
+    S = {0}; L = [0]
+    for a in L:
+        for x, y in E:
+            for p, q in ((x, y), (y, x)):
+                if p == a and q not in S: S.add(q); L.append(q)
+    return len(S) == n and len(E) == n - 1
+
+=== 323 | count_components(n, edges)
+T n nodes and a list of lines. How many separate groups are there?
+I At a party everybody stands alone at first: n groups. Each handshake between two groups makes one group less.
+K Start with n. Every real join: −1.
+O n + lines | n
+def count_components(n, edges):
+    boss = list(range(n))  # At first, everybody is their own boss.
+    def find(x):
+        while boss[x] != x:  # Is {x} not their own boss?
+            x = boss[x]
+        return x
+    groups = n
+    for a, b in edges:
+        x, y = find(a), find(b)  # The boss of {a} is {x}, the boss of {b} is {y}.
+        if x != y:  # Are they in different groups?
+            boss[x] = y  # Join them: {y} is the boss of {x} now.
+            groups -= 1  # {groups} group(s) are left.
+    return groups
+P graph:edges:n cur:a to:b forest:boss
+t 5, [[0,1],[1,2],[3,4]] => 2
+t 5, [[0,1],[1,2],[2,3],[3,4]] => 1
+t 3, [] => 3
+g (lambda n: (n, [list(p) for p in it.combinations(range(n),2) if R.random()<.3]))(ri(1,7))
+B def brute(n, E):
+    g = list(range(n))
+    for a, b in E: o, k = g[a], g[b]; g = [k if x == o else x for x in g]
+    return len(set(g))
+
+=== 684 | find_redundant_connection(edges)
+T A tree got one line too many. Which line can go, so that it is a tree again? If several fit, give back the last one.
+I Tie the balls together one by one. The string between two balls that already hang together is the one you do not need.
+K Union-find. First line inside one group = answer.
+O n | n
+def find_redundant_connection(edges):
+    boss = list(range(len(edges) + 1))  # At first, everybody is their own boss.
+    def find(x):
+        while boss[x] != x:  # Is {x} not their own boss?
+            x = boss[x]
+        return x
+    for a, b in edges:
+        x, y = find(a), find(b)  # The boss of {a} is {x}, the boss of {b} is {y}.
+        if x == y:  # Are {a} and {b} already in the same group?
+            return [a, b]
+        boss[x] = y  # Join the groups: {y} is the boss of {x} now.
+P graph:edges:x cur:a to:b
+t [[1,2],[1,3],[2,3]] => [2,3]
+t [[1,2],[2,3],[3,4],[1,4],[1,5]] => [1,4]
+t [[1,2],[2,3],[1,3]]
+g (lambda n: ((lambda T: (R.sample(T+[list(pick([p for p in it.combinations(range(1,n+1),2) if list(p) not in T]))], n),))([[ri(1,i-1),i] for i in range(2,n+1)])))(ri(3,7))[0:1]
+B def brute(E):
+    n = len(E)
+    for k in range(n-1, -1, -1):
+        F = E[:k] + E[k+1:]; g = list(range(n+1))
+        for a, b in F: o, t = g[a], g[b]; g = [t if x == o else x for x in g]
+        if len(set(g[1:])) == 1: return E[k]
+
+=== 721 | accounts_merge(accounts) | c=sorted
+T Each account is [name, mail, mail, …]. Two accounts with one equal mail belong to the same person. Join them: [name, all mails sorted].
+I Same phone number on two cards: clip the cards together. Same name alone proves nothing.
+K Mail → first account that had it. Found again: join the two accounts (union-find).
+O all mails × log | all mails
+def accounts_merge(accounts):
+    boss = list(range(len(accounts)))  # At first, every account is its own boss.
+    def find(x):
+        while boss[x] != x:
+            x = boss[x]
+        return x
+    owner = {}
+    for i, acc in enumerate(accounts):
+        for mail in acc[1:]:
+            if mail in owner:  # Did we see {mail} before?
+                boss[find(i)] = find(owner[mail])  # Accounts {i} and {owner[mail]} belong together.
+            else:
+                owner[mail] = i  # {mail} belongs to account {i}.
+    mails = {}
+    for mail in sorted(owner):
+        mails.setdefault(find(owner[mail]), []).append(mail)  # {mail} goes to group {find(owner[mail])}.
+    return [[accounts[i][0]] + mails[i] for i in mails]
+P forest:boss hide:accounts
+t [["John","j1","j2"],["John","j3"],["Mary","m1"],["John","j1","j4"]] => [["John","j1","j2","j4"],["John","j3"],["Mary","m1"]]
+t [["Ann","a"],["Ann","b"]] => [["Ann","a"],["Ann","b"]]
+t [["Bob","x","y"]]
+g ([["Al"]+sorted({pick("abcdef") for _ in range(ri(1,3))}) for _ in range(ri(1,5))],)
+B def brute(A):
+    S = [(a[0], set(a[1:])) for a in A]
+    while True:
+        for x, y in it.combinations(S, 2):
+            if x[1] & y[1]: S.remove(x); S.remove(y); S.append((x[0], x[1] | y[1])); break
+        else: return [[n] + sorted(m) for n, m in S]
+
+=== 947 | remove_stones(stones)
+T A stone may go if another stone is in the same row or column. How many stones can you take away at most?
+I Stones in the same row or column hold hands. In every group, only the very last stone must stay.
+K Answer = stones − groups.
+O n² (union-find: about n) | n
+def remove_stones(stones):
+    left = set(range(len(stones)))
+    groups = 0
+    while left:  # Is there a stone without a group?
+        groups += 1  # A new group: number {groups}.
+        stack = [left.pop()]
+        while stack:  # Is there a stone to look around from?
+            r, c = stones[stack.pop()]  # The stone in row {r}, column {c}.
+            same = [i for i in left if stones[i][0] == r or stones[i][1] == c]  # Stones in the same row or column: {same}.
+            stack += same
+            left -= set(same)
+    return len(stones) - groups  # {len(stones)} stones − {groups} group(s).
+t [[0,0],[0,1],[1,0],[1,2],[2,1],[2,2]] => 5
+t [[0,0],[0,2],[1,1],[2,0],[2,2]] => 3
+t [[0,0]] => 0
+g ([list(p) for p in {(ri(0,3),ri(0,3)) for _ in range(ri(1,6))}],)
+B def brute(S):
+    S = [tuple(s) for s in S]
+    return max([1 + brute([x for x in S if x != s]) for s in S if any(t != s and (t[0] == s[0] or t[1] == s[1]) for t in S)], default=0)
+
+=== 305 | num_islands2(rows, cols, positions)
+T The grid is all water. One after the other, the cells in positions become land. How many islands are there after every step?
+I Ice floes: a new one is an island of its own. For every different neighbour group it touches, two islands become one.
+K +1 for the new land, −1 for every join (union-find).
+O steps (almost) | steps
+def num_islands2(rows, cols, positions):
+    boss = {}
+    def find(x):
+        while boss[x] != x:
+            x = boss[x]
+        return x
+    count = 0
+    out = []
+    for r, c in positions:
+        if (r, c) not in boss:  # Is row {r}, column {c} still water?
+            boss[(r, c)] = (r, c)
+            count += 1  # A new island: {count}.
+            for near in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if near in boss and find(near) != find((r, c)):  # Is {near} land of another island?
+                    boss[find(near)] = find((r, c))  # Join the two islands.
+                    count -= 1
+        out.append(count)  # {count} island(s) after this step.
+    return out
+P forest:boss
+t 3, 3, [[0,0],[0,1],[1,2],[2,1]] => [1,1,2,3]
+t 1, 1, [[0,0]] => [1]
+t 2, 2, [[0,0],[1,1],[0,1]] => [1,2,1]
+g (3, 3, [[ri(0,2),ri(0,2)] for _ in range(ri(1,8))])
+B def brute(R_, C, P):
+    o = []
+    for k in range(1, len(P)+1):
+        S = {tuple(p) for p in P[:k]}; n = 0
+        while S:
+            n += 1; L = [S.pop()]
+            for r, c in L:
+                for p in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                    if p in S: S.remove(p); L.append(p)
+        o.append(n)
+    return o
+
+=== 787 | find_cheapest_price(n, flights, src, dst, k)
+T Flights [from, to, price]. What is the cheapest trip from src to dst with at most k stops in between? No trip: −1.
+I Plan in rounds: round 1 knows all trips with one flight, round 2 with two flights … After k + 1 rounds you are done.
+K k + 1 rounds over all flights. Always use the prices of the round BEFORE (a copy).
+O k × flights | n
+def find_cheapest_price(n, flights, src, dst, k):
+    price = [float("inf")] * n
+    price[src] = 0  # Being at {src} costs nothing.
+    for flight in range(1, k + 2):  # Trips with up to {flight} flight(s).
+        new = price[:]
+        for a, b, p in flights:
+            if price[a] + p < new[b]:  # Is it cheaper to come to {b} over {a} ({price[a]} + {p})?
+                new[b] = price[a] + p  # City {b} costs {new[b]} now.
+        price = new
+    return price[dst] if price[dst] < float("inf") else -1
+P graph:flights:n:dir:w cur:a to:b badge:new
+t 4, [[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]], 0, 3, 1 => 700
+t 3, [[0,1,100],[1,2,100],[0,2,500]], 0, 2, 1 => 200
+t 3, [[0,1,100],[1,2,100],[0,2,500]], 0, 2, 0 => 500
+t 2, [], 0, 1, 1
+g (lambda n: (n, [[a,b,ri(1,9)] for a in range(n) for b in range(n) if a!=b and R.random()<.4], 0, n-1, ri(0,3)))(ri(2,5))
+B def brute(n, F, s, d, k):
+    b = [10**9]
+    def go(x, c, m):
+        if x == d: b[0] = min(b[0], c)
+        if m: [go(y, c + p, m - 1) for a, y, p in F if a == x]
+    go(s, 0, k + 1); return b[0] if b[0] < 10**9 else -1
+
+=== 743 | network_delay_time(times, n, k)
+T [a, b, t] means: a signal goes from a to b in t seconds. It starts at node k. After how many seconds does everybody have it? Never: −1. Nodes are 1 to n.
+I Always follow the signal that arrives first. When a node gets it for the first time, that is its best time.
+K Dijkstra: heap with (time, node). The first time out of the heap is final.
+O lines × log nodes | nodes + lines
+from heapq import heappush, heappop
+def network_delay_time(times, n, k):
+    done = {}
+    heap = [(0, k)]
+    while heap:  # Is a signal on its way?
+        t, a = heappop(heap)  # The next signal arrives at node {a} at second {t}.
+        if a in done:  # Did node {a} already have it?
+            continue
+        done[a] = t  # Node {a} gets it at second {t}. This is final.
+        for x, b, w in times:
+            if x == a and b not in done:  # Does a line go from {a} to a node {b} that is not done?
+                heappush(heap, (t + w, b))  # It would arrive at second {t + w}.
+    return max(done.values()) if len(done) == n else -1  # {len(done)} of {n} nodes have it.
+P graph:times:n:dir:w:from1 cur:a to:b badge:done
+t [[2,1,1],[2,3,1],[3,4,1]], 4, 2 => 2
+t [[1,2,1]], 2, 1 => 1
+t [[1,2,1]], 2, 2 => -1
+a [[1,2,4],[1,3,1],[3,2,2],[2,4,1]], 4, 1
+g (lambda n: ([[a,b,ri(1,9)] for a in range(1,n+1) for b in range(1,n+1) if a!=b and R.random()<.5] or [[1,2,1]], n, ri(1,n)))(ri(2,5))
+B def brute(T, n, k):
+    d = {i: 10**9 for i in range(1, n+1)}; d[k] = 0
+    for _ in range(n):
+        for a, b, t in T: d[b] = min(d[b], d[a] + t)
+    m = max(d.values()); return m if m < 10**8 else -1
+
+=== 778 | swim_in_water(grid)
+T At time t you can swim over all cells with a height of at most t. What is the smallest t to come from the top left to the bottom right?
+I The water rises. Always go on over the lowest wall you can reach, and remember the highest wall you had to cross.
+K Dijkstra with max instead of plus.
+O n² log n | n²
+from heapq import heappush, heappop
+def swim_in_water(grid):
+    n = len(grid)
+    heap = [(grid[0][0], 0, 0)]
+    seen = {(0, 0)}
+    time = 0
+    while heap:  # Is there a cell we can go to?
+        h, r, c = heappop(heap)  # The lowest one is row {r}, column {c} with height {h}.
+        time = max(time, h)  # The water must stand at {time}.
+        if r == c == n - 1:  # Are we in the last corner?
+            return time
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < n and 0 <= x < n and (y, x) not in seen:  # Is row {y}, column {x} new?
+                seen.add((y, x))
+                heappush(heap, (grid[y][x], y, x))
+P cell:grid:r:c cell:grid:y:x mark:seen hide:seen
+t [[0,2],[1,3]] => 3
+t [[0,1,2,3,4],[24,23,22,21,5],[12,13,14,15,16],[11,17,18,19,20],[10,9,8,7,6]] => 16
+t [[0]]
+a [[0,1,8],[7,2,6],[5,3,4]]
+g (lambda n: ((lambda s: [s[i*n:i*n+n] for i in range(n)])(R.sample(range(n*n),n*n)),))(ri(1,4))
+B def brute(g):
+    n = len(g)
+    for t in range(n*n):
+        if g[0][0] > t: continue
+        S = {(0,0)}; L = [(0,0)]
+        for r, c in L:
+            for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if 0<=y<n and 0<=x<n and (y,x) not in S and g[y][x] <= t: S.add((y,x)); L.append((y,x))
+        if (n-1,n-1) in S: return t
+
+=== 1631 | minimum_effort_path(heights)
+T Walk from the top left to the bottom right. The effort of a way is its biggest single step up or down. What is the smallest effort?
+I A hiker with bad knees: a long way is fine, but the highest step must be as low as possible.
+K Dijkstra with max(effort so far, this step).
+O rows × cols × log | rows × cols
+from heapq import heappush, heappop
+def minimum_effort_path(heights):
+    rows, cols = len(heights), len(heights[0])
+    heap = [(0, 0, 0)]
+    done = set()
+    while heap:  # Is there a cell we can go to?
+        e, r, c = heappop(heap)  # The easiest one is row {r}, column {c} with effort {e}.
+        if r == rows - 1 and c == cols - 1:  # Are we in the last corner?
+            return e
+        if (r, c) in done:  # Were we already here?
+            continue
+        done.add((r, c))
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < rows and 0 <= x < cols and (y, x) not in done:
+                step = abs(heights[y][x] - heights[r][c])  # The step to row {y}, column {x} is {step}.
+                heappush(heap, (max(e, step), y, x))
+P cell:heights:r:c cell:heights:y:x mark:done hide:done
+t [[1,2,2],[3,8,2],[5,3,5]] => 2
+t [[1,2,3],[3,8,4],[5,3,5]] => 1
+t [[3]] => 0
+a [[1,2,2],[3,8,5]]
+g (G(4,4,[1,2,3,4,5,6,9]),)
+B def brute(h):
+    for e in range(99):
+        S = {(0,0)}; L = [(0,0)]
+        for r, c in L:
+            for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if 0<=y<len(h) and 0<=x<len(h[0]) and (y,x) not in S and abs(h[y][x]-h[r][c]) <= e: S.add((y,x)); L.append((y,x))
+        if (len(h)-1, len(h[0])-1) in S: return e
+
+=== 1976 | count_paths(n, roads)
+T Roads [a, b, minutes] go both ways. In how many different ways can you go from 0 to n − 1 in the shortest time? (Answer modulo 10⁹ + 7.)
+I Every crossing keeps two numbers: my best time, and in how many ways you can reach me in that time.
+K Dijkstra + ways. Better time: copy the ways. Equal time: add them.
+O roads × log n | n + roads
+from heapq import heappush, heappop
+def count_paths(n, roads):
+    near = {i: [] for i in range(n)}
+    for a, b, t in roads:
+        near[a].append((b, t))
+        near[b].append((a, t))
+    time = [float("inf")] * n
+    ways = [0] * n
+    time[0], ways[0] = 0, 1  # At the start: time 0, one way.
+    heap = [(0, 0)]
+    while heap:  # Is a crossing waiting?
+        d, a = heappop(heap)  # The nearest one is {a}, after {d} minutes.
+        if d > time[a]:  # Is this an old, slower way?
+            continue
+        for b, t in near[a]:
+            if d + t < time[b]:  # Is the way over {a} to {b} faster ({d + t} instead of {time[b]})?
+                time[b] = d + t
+                ways[b] = ways[a]  # {b} gets the ways of {a}: {ways[b]}.
+                heappush(heap, (d + t, b))
+            elif d + t == time[b]:  # Is it exactly as fast ({d + t})?
+                ways[b] = (ways[b] + ways[a]) % (10**9 + 7)  # Add the ways: {ways[b]}.
+    return ways[-1]
+P graph:roads:n:w cur:a to:b badge:time hide:near
+t 7, [[0,6,7],[0,1,2],[1,2,3],[1,3,3],[6,3,3],[3,5,1],[6,5,1],[2,5,1],[0,4,5],[4,6,2]] => 4
+t 2, [[1,0,10]] => 1
+t 1, []
+a 4, [[0,1,1],[0,2,2],[1,3,3],[2,3,2],[1,2,1]]
+g (lambda n: (n, [[i-1,i,ri(1,3)] for i in range(1,n)]+[[a,b,ri(1,5)] for a in range(n) for b in range(a+2,n) if R.random()<.5]))(ri(2,6))
+B def brute(n, E):
+    A = []
+    def go(x, c, S):
+        if x == n-1: A.append(c); return
+        for a, b, t in E:
+            for p, q in ((a,b),(b,a)):
+                if p == x and q not in S: go(q, c+t, S | {q})
+    go(0, 0, {0}); return A.count(min(A))
+
+=== 2290 | minimum_obstacles(grid)
+T 1 is a wall, 0 is free. Go from the top left to the bottom right. How many walls must you break at least?
+I Free cells cost nothing, walls cost 1. Always go on from the cheapest cell.
+K Line with two ends: free cell in front, wall at the back (0-1 BFS).
+O rows × cols | rows × cols
+from collections import deque
+def minimum_obstacles(grid):
+    rows, cols = len(grid), len(grid[0])
+    line = deque([(0, 0, 0)])
+    seen = set()
+    while line:  # Is a cell waiting?
+        broken, r, c = line.popleft()
+        if r == rows - 1 and c == cols - 1:  # Are we in the last corner (walls broken: {broken})?
+            return broken
+        if (r, c) in seen:  # Were we already in row {r}, column {c}?
+            continue
+        seen.add((r, c))
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < rows and 0 <= x < cols and (y, x) not in seen:
+                if grid[y][x] == 0:  # Is row {y}, column {x} free?
+                    line.appendleft((broken, y, x))  # It costs nothing: to the front.
+                else:
+                    line.append((broken + 1, y, x))  # It costs 1: to the back.
+P cell:grid:r:c cell:grid:y:x mark:seen hide:seen
+t [[0,1,1],[1,1,0],[1,1,0]] => 2
+t [[0,1,0,0,0],[0,1,0,1,0],[0,0,0,1,0]] => 0
+t [[0]]
+a [[0,1,0],[1,1,0]]
+g (lambda g: (g[0].__setitem__(0,0), g[-1].__setitem__(-1,0), g)[2:])(G(4,4,[0,1,1]))
+B def brute(g):
+    R_, C = len(g), len(g[0]); d = {(r,c): 999 for r in range(R_) for c in range(C)}; d[0,0] = 0
+    for _ in range(R_*C):
+        for r, c in d:
+            for p in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if p in d: d[r,c] = min(d[r,c], d[p] + g[r][c])
+    return d[R_-1,C-1]
+
+=== 2577 | minimum_time(grid)
+T Cell [r][c] opens at second grid[r][c]. You must move one step every second. When can you be in the last cell? Never: −1.
+I If the door is still closed, walk one step back and forth. That takes 2 seconds each time, so you may be 1 second late.
+K Dijkstra. Wait = 1 extra second if the difference is even. First step impossible: −1.
+O rows × cols × log | rows × cols
+from heapq import heappush, heappop
+def minimum_time(grid):
+    if grid[0][1] > 1 and grid[1][0] > 1:  # Are both doors next to the start still closed at second 1?
+        return -1
+    rows, cols = len(grid), len(grid[0])
+    heap = [(0, 0, 0)]
+    seen = {(0, 0)}
+    while heap:  # Is a cell waiting?
+        t, r, c = heappop(heap)  # At second {t} we are in row {r}, column {c}.
+        if r == rows - 1 and c == cols - 1:  # Are we in the last corner?
+            return t
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < rows and 0 <= x < cols and (y, x) not in seen:
+                seen.add((y, x))
+                opens = grid[y][x]
+                new = max(t + 1, opens + (opens - t - 1) % 2)  # The door opens at {opens}. We can go in at second {new}.
+                heappush(heap, (new, y, x))
+P cell:grid:r:c cell:grid:y:x mark:seen hide:seen
+t [[0,1,3,2],[5,1,2,5],[4,3,8,6]] => 7
+t [[0,2,4],[3,2,1],[1,0,4]] => -1
+t [[0,1],[1,2]]
+a [[0,1,5],[2,3,4]]
+g (lambda r,c: ((lambda g: (g[0].__setitem__(0,0),g)[1])([[ri(0,9) for _ in range(c)] for _ in range(r)]),))(ri(2,3),ri(2,4))
+B def brute(g):
+    S = {(0,0)}; t = 0
+    while S and t < 60:
+        if (len(g)-1, len(g[0])-1) in S: return t
+        t += 1; S = {(y,x) for r, c in S for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)) if 0<=y<len(g) and 0<=x<len(g[0]) and g[y][x] <= t}
+    return -1
+
+=== 1319 | make_connected(n, cables)
+T n computers and a list of cables. You may pull a cable out and use it somewhere else. How many cables must you move so that all are connected? Impossible: −1.
+I With k separate groups you need k − 1 cables to join them. You only have enough if there are at least n − 1 cables.
+K Count the groups with union-find. Answer: groups − 1.
+O n + cables | n
+def make_connected(n, cables):
+    if len(cables) < n - 1:  # Are there fewer than {n - 1} cables ({len(cables)})?
+        return -1
+    boss = list(range(n))
+    def find(x):
+        while boss[x] != x:  # Is {x} not their own boss?
+            x = boss[x]
+        return x
+    groups = n
+    for a, b in cables:
+        x, y = find(a), find(b)  # The boss of {a} is {x}, the boss of {b} is {y}.
+        if x != y:  # Are they in different groups?
+            boss[x] = y  # Join them.
+            groups -= 1  # {groups} group(s) are left.
+    return groups - 1
+P graph:cables:n cur:a to:b forest:boss
+t 4, [[0,1],[0,2],[1,2]] => 1
+t 6, [[0,1],[0,2],[0,3],[1,2],[1,3]] => 2
+t 6, [[0,1],[0,2],[0,3],[1,2]] => -1
+g (lambda n: (n, [list(p) for p in it.combinations(range(n),2) if R.random()<.5]))(ri(1,6))
+B def brute(n, E):
+    g = list(range(n))
+    for a, b in E: o, k = g[a], g[b]; g = [k if x == o else x for x in g]
+    return len(set(g)) - 1 if len(E) >= n - 1 else -1
+
+=== 1584 | min_cost_connect_points(points)
+T A line between two points costs |x1 − x2| + |y1 − y2|. Connect all points. What is the lowest total cost?
+I A village gets water pipes: always lay the shortest pipe from a house with water to a house without water.
+K Prim: for every point outside keep the cheapest line to the inside. Take the smallest.
+O n² | n
+def min_cost_connect_points(points):
+    cost = {i: float("inf") for i in range(1, len(points))}
+    total = 0
+    a = 0  # Point 0 is connected first.
+    while cost:  # Is a point still outside?
+        for b in cost:
+            d = abs(points[a][0] - points[b][0]) + abs(points[a][1] - points[b][1])
+            cost[b] = min(cost[b], d)  # The cheapest line to point {b} costs {cost[b]}.
+        a = min(cost, key=cost.get)  # The cheapest point outside is {a}.
+        total += cost.pop(a)  # Connect it. Total: {total}.
+    return total
+t [[0,0],[2,2],[3,10],[5,2],[7,0]] => 20
+t [[3,12],[-2,5],[-4,1]] => 18
+t [[0,0]] => 0
+a [[0,0],[2,2],[5,2],[7,0]]
+g ([list(p) for p in {(ri(0,9),ri(0,9)) for _ in range(ri(1,7))}],)
+B def brute(P):
+    E = sorted((abs(a[0]-b[0])+abs(a[1]-b[1]), i, j) for i, a in enumerate(P) for j, b in enumerate(P) if i < j); g = list(range(len(P))); s = 0
+    for d, i, j in E:
+        if g[i] != g[j]: s += d; o, k = g[i], g[j]; g = [k if x == o else x for x in g]
+    return s
+
+=== 1334 | find_the_city(n, edges, limit)
+T Roads [a, b, length] go both ways. Which city can reach the fewest other cities within the distance limit? With a tie: the biggest number.
+I Ask for every pair: is it shorter to go over city k? Do that for every k, and you know all distances.
+K Floyd–Warshall: three loops, the middle city k OUTSIDE.
+O n³ | n²
+def find_the_city(n, edges, limit):
+    dist = [[0 if a == b else float("inf") for b in range(n)] for a in range(n)]
+    for a, b, d in edges:
+        dist[a][b] = dist[b][a] = d  # A road of {d} between {a} and {b}.
+    for k in range(n):  # Now you may also change at city {k}.
+        for a in range(n):
+            for b in range(n):
+                if dist[a][k] + dist[k][b] < dist[a][b]:  # Is {a} → {k} → {b} shorter than {dist[a][b]}?
+                    dist[a][b] = dist[a][k] + dist[k][b]  # The new distance is {dist[a][b]}.
+    best, city = n, -1
+    for a in range(n):
+        count = sum(d <= limit for d in dist[a]) - 1  # City {a} reaches {count} other(s).
+        if count <= best:  # Is {count} not more than {best}?
+            best, city = count, a
+    return city
+P graph:edges:n:w cell:dist:a:b
+t 4, [[0,1,3],[1,2,1],[1,3,4],[2,3,1]], 4 => 3
+t 5, [[0,1,2],[0,4,8],[1,2,3],[1,4,2],[2,3,1],[3,4,1]], 2 => 0
+t 2, [[0,1,5]], 3
+a 3, [[0,1,3],[1,2,1],[0,2,7]], 3
+g (lambda n: (n, [[a,b,ri(1,9)] for a in range(n) for b in range(a+1,n) if R.random()<.6] or [[0,1,2]], ri(1,12)))(ri(2,5))
+B def brute(n, E, m):
+    R_ = []
+    for s in range(n):
+        d = [10**9]*n; d[s] = 0
+        for _ in range(n):
+            for a, b, w in E: d[b] = min(d[b], d[a]+w); d[a] = min(d[a], d[b]+w)
+        R_.append((sum(x <= m for x in d), -s))
+    return -min(R_)[1]
+
+=== 1192 | critical_connections(n, links) | c=groups
+T Which lines are critical? If you cut a critical line, some nodes can no longer reach each other.
+I Walk through the net and number the rooms. A line is safe if behind it there is another way back to an earlier room.
+K low = the smallest number you can get back to. low[b] > num[a]: the line a–b is critical.
+O nodes + lines | nodes + lines
+def critical_connections(n, links):
+    near = {i: [] for i in range(n)}
+    for a, b in links:
+        near[a].append(b)
+        near[b].append(a)
+    num = {}
+    low = {}
+    out = []
+    def walk(a, parent):
+        num[a] = low[a] = len(num)  # Node {a} gets number {num[a]}.
+        for b in near[a]:
+            if b == parent:  # Is {b} the node we came from?
+                continue
+            if b not in num:  # Is {b} new?
+                walk(b, a)
+                if low[b] > num[a]:  # Is there no way back from {b} to {a} or earlier?
+                    out.append([a, b])  # The line {a}–{b} is critical.
+            low[a] = min(low[a], low[b])  # From {a} we can get back to number {low[a]}.
+    walk(0, -1)
+    return out
+P graph:links:n cur:a to:b badge:low hide:near
+t 4, [[0,1],[1,2],[2,0],[1,3]] => [[1,3]]
+t 2, [[0,1]] => [[0,1]]
+t 3, [[0,1],[1,2],[2,0]] => []
+g (lambda n: (n, [[ri(0,i-1),i] for i in range(1,n)]))(ri(2,6)) if R.random()<.3 else (lambda n,T: (n, [list(e) for e in T|{(a,b) for a in range(n) for b in range(a+1,n) if R.random()<.25}]))(*(lambda n:(n,{(ri(0,i-1),i) for i in range(1,n)}))(ri(2,6)))
+B def brute(n, E):
+    o = []
+    for e in E:
+        g = list(range(n))
+        for a, b in E:
+            if [a, b] != e: p, k = g[a], g[b]; g = [k if x == p else x for x in g]
+        if len(set(g)) > 1: o.append(e)
+    return o

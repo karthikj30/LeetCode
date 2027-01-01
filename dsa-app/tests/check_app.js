@@ -1,30 +1,30 @@
 // Opens the app in Chromium and checks it.  Usage: node tests/check_app.js <part> [address]
-// Parts: crawl-mobile crawl-desktop crawl-big anim solve code offline use. A part can be split: crawl-mobile:1/3
+// Parts: crawl-mobile crawl-desktop crawl-big anim quest quest-big solve code offline use. A part can be split: crawl-mobile:1/3
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const R = path.dirname(__dirname), [, , arg, URL0 = 'http://localhost:8123/'] = process.argv, [part, shard = '1/1'] = arg.split(':'), [I, N] = shard.split('/').map(Number), mine = L => L.filter((_, i) => i % N === I - 1), D = n => JSON.parse(fs.readFileSync(`${R}/data/${n}.json`, 'utf8'));
+const R = path.dirname(__dirname), [, , arg, URL0 = 'http://localhost:8123/'] = process.argv, [part, shard = '1/1'] = arg.split(':'), [I, N] = shard.split('/').map(Number), mine = L => L.filter((_, i) => i % N === I - 1), D = n => JSON.parse(fs.readFileSync(`${R}/public/data/${n}.json`, 'utf8'));
 const bad = []; let ok = 0; const is = (c, m) => { c ? ok++ : bad.push(m); };
-const T = D('topics').topics, Q = D('questions'), SOL = D('solve'), PAGES = [0, 95, 30, 144, 214];
+const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/public/data/q`).flatMap(f => Object.values(JSON.parse(fs.readFileSync(`${R}/public/data/q/${f}`, 'utf8')))), M45 = D('plan').days.flatMap(d => d.s.map(x => x[0])), PAGES = [0, 95, 30, 144, 214];
 (async () => {
-  const b = await chromium.launch(), size = { 'crawl-desktop': [1280, 860], 'crawl-big': [390, 844], solve: [1280, 860] }[part] || [390, 844];
-  const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 500, isMobile: size[0] < 500, serviceWorkers: part === 'offline' ? 'allow' : 'block', acceptDownloads: true });
+  const b = await chromium.launch(), size = { 'crawl-desktop': [1280, 860], 'crawl-big': [390, 844], solve: [1280, 860], 'quest-big': [1280, 860] }[part] || [390, 844];
+  const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 500, isMobile: size[0] < 500, reducedMotion: part.startsWith('quest') || part === 'anim' ? 'reduce' : 'no-preference', serviceWorkers: part === 'offline' ? 'allow' : 'block', acceptDownloads: true });
   const p = await c.newPage(); let where = '';
   p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/registration blocked by Playwright/.test(m.text())) bad.push(`${where} console: ${m.text().slice(0, 200)}`); });
   p.on('pageerror', e => bad.push(`${where} error: ${e.message}`)); p.on('response', r => r.status() >= 400 && bad.push(`${where} HTTP ${r.status()} ${r.url()}`));
   p.on('dialog', d => d.accept());
   const go = async h => { where = h; await p.evaluate(() => delete document.documentElement.dataset.at).catch(() => {}); if (p.url() === URL0 + '#/' + h) await p.reload(); else await p.goto(URL0 + '#/' + h); await p.waitForFunction(h => document.documentElement.dataset.at === h, '#/' + h); };
-  const { VIZ } = await import('file://' + R + '/js/viz/all.js');
+  const { VIZ } = await import('file://' + R + '/public/js/viz/all.js');
   if (part.startsWith('crawl')) {
     if (part === 'crawl-big') { await go(''); await p.evaluate(() => localStorage.setItem('dsa-step-by-step', JSON.stringify({ v: 1, size: 3, theme: 'dark', days: {} }))); await p.reload(); }
     const L = ['', 'plan', 'learn', 'learn/python', 'five', 'watch', 'practice', 'questions', 'cards', 'cards/due', 'quiz', 'quiz/mix', 'tests', 'code', 'books', 'words', 'search', 'search/tree', 'settings', 'python/cheat'];
     for (let i = 1; i <= 30; i++) L.push('day/' + i); for (let i = 1; i <= 21; i++) L.push('python/' + i); for (let i = 1; i <= 4; i++) L.push('tests/' + i);
-    T.forEach(t => ['', '/watch', '/read', '/remember', '/quiz', '/practice'].forEach(x => L.push('topic/' + t.id + x))); VIZ.forEach(v => L.push('watch/' + v.id)); SOL.forEach(s => L.push('solve/' + s.n));
+    T.forEach(t => ['', '/watch', '/read', '/remember', '/quiz', '/practice'].forEach(x => L.push('topic/' + t.id + x))); VIZ.forEach(v => L.push('watch/' + v.id)); SOL.forEach(s => L.push('q/' + s.n)); SOL.forEach(s => M45.includes(s.n) || part === 'crawl-mobile' ? L.push('solve/' + s.n) : 0); L.push('notes');
     T.filter(t => t.cards).forEach(t => L.push('cards/' + t.id)); T.forEach(t => L.push('quiz/' + t.id));
-    const links = new Map(), anchors = new Set(L.map(x => '#/' + x));
+    const links = new Map(), anchors = new Set([...L.map(x => '#/' + x), ...SOL.map(s => '#/solve/' + s.n)]);
     for (const h of mine(L)) {
       await go(h); const r = await p.evaluate(() => { const vis = e => e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }); return { over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('main h1').length, links: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')), und: /undefined|NaN|\[object/.test(document.querySelector('main').innerText.replace(/undefined behaviou?r/g, '')), noname: [...document.querySelectorAll('main button, main a, main input, main select, main textarea')].filter(e => vis(e) && !e.closest('[aria-hidden=true]') && !(e.innerText || '').trim() && !e.getAttribute('aria-label') && !e.labels?.length && !e.getAttribute('title')).map(e => e.outerHTML.slice(0, 90)), small: innerWidth < 500 ? [...document.querySelectorAll('main button, main .btn, .nav a, .seg a')].filter(e => vis(e) && e.getBoundingClientRect().height < (e.matches('.chk') ? 30 : 33)).map(e => e.outerHTML.slice(0, 90)) : [] }; });
       is(r.over <= 0, `${h}: page is ${r.over}px too wide`); is(r.h1 === 1, `${h}: ${r.h1} main headings`); is(!r.und, `${h}: undefined/NaN in the text`); is(!r.noname.length, `${h}: no name: ${r.noname[0]}`); is(!r.small.length, `${h}: button too small: ${r.small[0]}`); r.links.forEach(x => links.has(x) || links.set(x, h));
     }
-    for (const [x, h] of links) { if (x === '#main') continue; if (x.startsWith('#/')) { const m = x.match(/^#\/book\/(\d)\/(\d+)$/); is(m ? +m[2] >= 1 && +m[2] <= PAGES[m[1]] : anchors.has(x) || anchors.has(x.replace(/\/$/, '')), `${h}: dead link ${x}`); } else if (!/^https?:/.test(x)) is(fs.existsSync(R + '/' + x), `${h}: no file ${x}`); else is(x.startsWith('https://') || /cs\.usfca|visualgo/.test(x), `${h}: ${x}`); }
+    for (const [x, h] of links) { if (x === '#main') continue; if (x.startsWith('#/')) { const m = x.match(/^#\/book\/(\d)\/(\d+)$/); is(m ? +m[2] >= 1 && +m[2] <= PAGES[m[1]] : anchors.has(x) || anchors.has(x.replace(/\/$/, '')), `${h}: dead link ${x}`); } else if (!/^https?:/.test(x)) is(fs.existsSync(R + '/public/' + x), `${h}: no file ${x}`); else is(x.startsWith('https://') || /cs\.usfca|visualgo/.test(x), `${h}: ${x}`); }
     fs.writeFileSync(process.env.LINKS || '/dev/null', JSON.stringify([...links].filter(([x]) => /^https?:/.test(x)))); console.log(L.length, 'screens,', links.size, 'different links');
   }
   if (part === 'anim') {
@@ -32,7 +32,7 @@ const T = D('topics').topics, Q = D('questions'), SOL = D('solve'), PAGES = [0, 
     for (const v of mine(VIZ)) {
       await go('watch/' + v.id);
       for (let k = 0; k < 4; k++) {
-        if (k) { await p.evaluate(() => { document.querySelector('.own').open = true; document.querySelector('.rnd').click(); }); }
+        if (k) { await p.evaluate(() => { document.querySelector('.own').open = true; document.querySelector('.own .rnd').click(); }); }
         const r = await p.evaluate(async () => {
           const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top;
           for (;;) {
@@ -47,14 +47,34 @@ const T = D('topics').topics, Q = D('questions'), SOL = D('solve'), PAGES = [0, 
       }
     } console.log(steps, 'steps drawn');
   }
+  // Every LeetCode question: step through its animation, then let Python make new steps for another example.
+  if (part.startsWith('quest')) {
+    let steps = 0, fresh = 0; const walk = () => p.evaluate(async () => {
+      const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top;
+      for (;;) {
+        n++; const w = st.getBoundingClientRect();
+        for (const e of st.querySelectorAll('.wd')) { const z = e.getBoundingClientRect(); if (z.right > w.right + 1 || z.left < w.left - 1) o.push('picture wider than the stage: ' + e.className + ' ' + Math.round(z.width)); }
+        for (const s of st.querySelectorAll('svg')) { const z = s.getBoundingClientRect(), k = z.width / s.viewBox.baseVal.width; if (k < 0.55) o.push('picture very small ' + k.toFixed(2)); for (const t of s.querySelectorAll('text')) { const a = t.getBoundingClientRect(); if (a.width && (a.right > z.right + 3 || a.left < z.left - 3 || a.bottom > z.bottom + 3 || a.top < z.top - 3)) o.push('text outside: ' + t.textContent); } }
+        const h = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top; if (Math.abs(h - h0) > 30 && st.offsetHeight < 420) { o.push(`buttons jump ${Math.round(h - h0)}px`); h0 = h; }
+        const t = q('.say p').textContent; if (!t) o.push('no sentence'); if (/undefined|NaN|\[object|\$[a-z]\b/.test(st.textContent + t + q('.vars').textContent)) o.push('bad text: ' + (st.textContent + t).match(/.{0,20}(undefined|NaN|\[object|\$[a-z]\b).{0,20}/)?.[0]); if (!q('.cl .on')) o.push('no line marked'); if (q('.nx').disabled) break; q('.nx').click();
+      }
+      return { n, o: [...new Set(o)], size: q('.say .n').textContent, last: q('.say p').textContent };
+    });
+    for (const s of mine(SOL)) {
+      await go('q/' + s.n); let r = await walk(); steps += r.n; is(!r.o.length, `${s.n}: ${r.o.slice(0, 3).join('; ')}`); is(r.size === `Step ${r.n} of ${r.n}` && r.n === s.steps.length, `${s.n}: ${r.size} but ${r.n}`);
+      const say = await p.evaluate(async () => { const q = x => document.querySelector(x); q('.own').open = true; const b = q('.own .rnd'); b.click(); for (let i = 0; i < 400; i++) { await new Promise(f => setTimeout(f, 50)); if (!b.disabled) return q('.own .err').hidden ? '' : q('.own .err').textContent; } return 'no answer after 20 seconds'; });
+      is(!say, `${s.n}: another example: ${say}`); if (!say) { r = await walk(); fresh += r.n; is(!r.o.length, `${s.n} (other example): ${r.o.slice(0, 3).join('; ')}`); }
+      if (s.ret !== 'class') { const t = await p.evaluate(async () => { const q = x => document.querySelector(x), b = q('.shw'); b.click(); for (let i = 0; i < 400; i++) { await new Promise(f => setTimeout(f, 30)); if (!b.disabled) return q('.own .err').hidden ? '' : q('.own .err').textContent; } return 'no answer'; }); is(!t, `${s.n}: own numbers, the same ones again: ${t}`); }
+    } console.log(steps, 'recorded steps and', fresh, 'new steps drawn');
+  }
   if (part === 'solve') {
     for (const s of mine(SOL)) {
       await go('solve/' + s.n); await p.locator('.go').click(); await p.waitForSelector('.outx h3, .outx .term .e', { timeout: 60000 }); is(!/All \d+ tests passed/.test(await p.locator('.outx').innerText()), `${s.n}: the empty start passes`);
       await p.locator('textarea').fill(s.sol); await p.evaluate(() => (document.querySelector('.outx').innerHTML = '')); await p.locator('.go').click(); await p.waitForSelector('.outx h3, .outx .term .e', { timeout: 30000 }); const t = await p.locator('.outx').innerText(); is(/All \d+ tests passed/.test(t), `${s.n}: ${t.slice(0, 200)}`);
-    } await go('practice'); is((await p.locator('main').innerText()).includes(`${mine(SOL).length} of 45 solved`), 'solved count');
+    } await go('practice'); is((await p.locator('main').innerText()).includes(`${mine(SOL).filter(s => M45.includes(s.n)).length} of 45 solved`), 'solved count');
   }
   if (part === 'code') {
-    await go('code'); let n = 0; const files = [...fs.readdirSync(R + '/data/topics').map(f => 'topics/' + f), ...fs.readdirSync(R + '/data/python').map(f => 'python/' + f)];
+    await go('code'); let n = 0; const files = [...fs.readdirSync(R + '/public/data/topics').map(f => 'topics/' + f), ...fs.readdirSync(R + '/public/data/python').map(f => 'python/' + f)];
     const r = await p.evaluate(async files => { const Py = await import('./js/python.js'), o = []; let n = 0; for (const f of files) { const d = document.createElement('div'); d.innerHTML = await (await fetch('data/' + f)).text(); for (const b of d.querySelectorAll('[data-run]')) { const code = b.querySelector('.code').textContent, out = b.querySelector('.out').cloneNode(true); out.querySelectorAll('.ol').forEach(x => x.remove()); const x = await Py.run(code); n++; const a = (x.out || '').trimEnd() + (x.error ? '\n' + x.error : ''), w = out.textContent.trim(); if (a.trim() !== w) o.push([f, a.slice(0, 150), w.slice(0, 150), code.slice(0, 80)]); } } return { n, o }; }, files);
     console.log(r.n, 'examples run in the browser'); r.o.forEach(x => bad.push(JSON.stringify(x))); ok += r.n - r.o.length;
     // A loop that never ends, the Stop button, errors, too much output
@@ -85,7 +105,7 @@ const T = D('topics').topics, Q = D('questions'), SOL = D('solve'), PAGES = [0, 
     await go('settings'); const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.ex').click()]), f = await dl.path(); await p.locator('.rs').click(); await go(''); is((await p.locator('.dbox.ok').count()) === 0, 'delete'); await go('settings'); await p.locator('.im').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: fs.readFileSync(f) }); await p.waitForTimeout(200); await go(''); is((await p.locator('.dbox.ok').count()) === 1, 'load'); await go('settings'); await p.locator('.im').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('hello') }); is(await p.locator('.toast', { hasText: 'not a progress file' }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'wrong file');
     await p.locator('[data-size="3"]').click(); await p.locator('[data-theme="dark"]').click(); is(await p.evaluate(() => document.documentElement.dataset.size === '3' && document.documentElement.dataset.theme === 'dark'), 'look'); await p.locator('[data-size="1"]').click(); await p.locator('[data-theme=""]').click();
     // a slow screen that was left must not draw itself over the new one
-    for (const [slow, file] of [['questions', 'questions.json'], ['topic/hashing/read', 'topics/hashing.html'], ['solve/217', 'solve.json'], ['python/3', 'python/3.html'], ['words', 'glossary.json'], ['tests', 'selftests.json']]) {
+    for (const [slow, file] of [['questions', 'questions.json'], ['topic/hashing/read', 'topics/hashing.html'], ['solve/217', 'q/05_hash_prefix.json'], ['python/3', 'python/3.html'], ['words', 'glossary.json'], ['tests', 'selftests.json']]) {
       await p.route('**/data/' + file, async r => { await new Promise(f => setTimeout(f, 500)); await r.continue(); });
       await p.goto('about:blank'); await go('settings'); await p.evaluate(h => { location.hash = '#/' + h; }, slow); await p.waitForTimeout(150); await p.evaluate(() => { location.hash = '#/settings'; }); await p.waitForTimeout(900);
       is(/Settings/.test(await p.locator('main h1').innerText()), `left ${slow} while it was loading, but it came back: ` + (await p.locator('main h1').innerText())); await p.unroute('**/data/' + file);

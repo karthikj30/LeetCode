@@ -1,0 +1,525 @@
+=== 121 | max_profit(prices)
+T prices[i] is the price on day i. Buy on one day and sell on a later day. What is the biggest profit? If there is none, give back 0.
+I You walk along a street of price tags. In your pocket is a note with the cheapest price so far. At every shop you ask: what if I sell here?
+K Remember the cheapest so far. Every day, try to sell.
+O n | 1
+def max_profit(prices):
+    cheapest = prices[0]  # The cheapest price so far is the first one: {cheapest}.
+    best = 0
+    for p in prices:
+        cheapest = min(cheapest, p)  # The cheapest price until today is {cheapest}.
+        best = max(best, p - cheapest)  # Sell today: {p} − {cheapest} = {p - cheapest}. The best so far is {best}.
+    return best
+P bars:prices
+t [7,1,5,3,6,4] => 5
+t [7,6,4,3,1] => 0
+t [1,2]
+t [5]
+t [2,9,1,5]
+g (L(1,7,0,12),)
+b max([prices[j]-prices[i] for i in range(len(prices)) for j in range(i,len(prices))])
+
+=== 48 | rotate(m) | r=arg0
+T Turn a square picture by 90 degrees to the right. Change the grid itself.
+I Turn a page: first fold it over the diagonal line, then look at it in a mirror.
+K Right turn = mirror on the diagonal, then turn every row around.
+O n² | 1
+def rotate(m):
+    n = len(m)
+    for r in range(n):
+        for c in range(r + 1, n):  # Look at row {r}, column {c}, above the diagonal.
+            m[r][c], m[c][r] = m[c][r], m[r][c]  # Swap it with its partner in row {c}, column {r}.
+    for row in m:  # Now take the row {row}.
+        row.reverse()  # Turn the row around: {row}.
+t [[1,2,3],[4,5,6],[7,8,9]] => [[7,4,1],[8,5,2],[9,6,3]]
+t [[1,2],[3,4]] => [[3,1],[4,2]]
+t [[5]]
+g (lambda n: ([[ri(0,9) for _ in range(n)] for _ in range(n)],))(ri(1,4))
+b [list(r) for r in zip(*m[::-1])]
+
+=== 54 | spiral_order(grid)
+T Read the grid like a snail shell: right, down, left, up, and again inside. Give back the list.
+I You peel an onion: read the outer ring, then the next ring is the outer one.
+K Take the top row, then turn the rest of the grid to the left. Repeat.
+O rows × cols | rows × cols
+def spiral_order(grid):
+    out = []
+    while grid:  # Are there still rows?
+        out += grid[0]  # Read the top row: {grid[0]}.
+        rest = grid[1:]  # Take the top row away.
+        grid = [list(c) for c in zip(*rest)][::-1]  # Turn the rest to the left. The next side is now on top.
+    return out
+P table:grid
+t [[1,2,3],[4,5,6],[7,8,9]] => [1,2,3,6,9,8,7,4,5]
+t [[1,2,3,4],[5,6,7,8],[9,10,11,12]] => [1,2,3,4,8,12,11,10,9,5,6,7]
+t [[7]]
+t [[1],[2],[3]]
+g (G(4,4,range(10)),)
+B def brute(grid):
+    R, C = len(grid), len(grid[0]); seen = set(); out = []; r = c = 0; d = 0; D = [(0,1),(1,0),(0,-1),(-1,0)]
+    for _ in range(R*C):
+        out.append(grid[r][c]); seen.add((r,c)); a, b = r+D[d][0], c+D[d][1]
+        if not (0<=a<R and 0<=b<C) or (a,b) in seen: d = (d+1)%4; a, b = r+D[d][0], c+D[d][1]
+        r, c = a, b
+    return out
+
+=== 73 | set_zeroes(m) | r=arg0
+T If a cell is 0, make its whole row and its whole column 0. Change the grid itself.
+I A street crossing with a red light: all cars in that row and that column must stop.
+K First only remember the rows and columns. Change later, or new zeros make more zeros.
+O rows × cols | rows + cols
+def set_zeroes(m):
+    rows, cols = set(), set()  # Two empty notes: which rows and which columns get zeros.
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if m[r][c] == 0:  # Is there a 0 in row {r}, column {c}?
+                rows.add(r)
+                cols.add(c)  # Remember row {r} and column {c}.
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            if r in rows or c in cols:  # Is row {r} or column {c} on a note?
+                m[r][c] = 0  # Write a 0 there.
+t [[1,1,1],[1,0,1],[1,1,1]] => [[1,0,1],[0,0,0],[1,0,1]]
+t [[0,1,2,0],[3,4,5,2],[1,3,1,5]] => [[0,0,0,0],[0,4,5,0],[0,3,1,0]]
+t [[1]]
+g (G(4,4,[0,1,2,3,4,5]),)
+b [[0 if 0 in m[r] or any(x[c]==0 for x in m) else m[r][c] for c in range(len(m[0]))] for r in range(len(m))]
+
+=== 169 | majority_element(nums)
+T One number fills more than half of the list. Which one?
+I A fight between teams: one from each team leaves together. The biggest team still has someone at the end.
+K Same number: +1. Other number: −1. At 0, take a new candidate.
+O n | 1
+def majority_element(nums):
+    count = 0
+    candidate = None
+    for x in nums:
+        if count == 0:  # Is nobody left (count is {count})?
+            candidate = x  # {x} is the new candidate.
+        if x == candidate:  # Does {x} belong to the team of {candidate}?
+            count += 1  # One more for the team: {count}.
+        else:
+            count -= 1  # One of each team leaves: {count}.
+    return candidate
+t [2,2,1,1,1,2,2] => 2
+t [3,2,3] => 3
+t [5]
+g (lambda a: (sorted([a]*5+L(0,4,0,5), key=lambda _: R.random()),))(ri(0,5))
+b max(set(nums), key=nums.count)
+
+=== 485 | max_ones(nums)
+T The list has only 0 and 1. What is the longest row of 1s?
+I You count how many days in a row you did sport. One missed day, and you start at 0 again.
+K A 1 makes the row longer. A 0 sets it back to 0.
+O n | 1
+def max_ones(nums):
+    best = run = 0
+    for x in nums:
+        if x == 1:  # Is it a 1?
+            run += 1  # The row gets longer: {run}.
+            best = max(best, run)  # The longest row so far is {best}.
+        else:
+            run = 0  # A 0 breaks the row. Start at 0 again.
+    return best
+t [1,1,0,1,1,1] => 3
+t [1,0,1,1,0,1] => 2
+t [0]
+g (L(1,10,0,1),)
+b max(len(s) for s in ''.join(map(str,nums)).split('0'))
+
+=== 26 | remove_duplicates(nums)
+T The list is sorted. Move every different number to the front, one time each. Give back how many different numbers there are.
+I A slow clerk keeps the good list. A fast runner looks at everything and only reports new numbers.
+K Slow writes, fast reads. Write only when the number is new.
+O n | 1
+def remove_duplicates(nums):
+    slow = 0
+    for fast in range(1, len(nums)):
+        if nums[fast] != nums[slow]:  # Is {nums[fast]} different from the last good number, {nums[slow]}?
+            slow += 1  # The good part grows. Its last place is now {slow}.
+            nums[slow] = nums[fast]  # Write {nums[fast]} there.
+    return slow + 1  # Places start at 0, so there are {slow} + 1 numbers.
+P win:nums:0:slow
+t [0,0,1,1,1,2,2,3,3,4] => 5
+t [1,1,2] => 2
+t [7]
+g (sorted(L(1,8,0,5)),)
+b len(set(nums))
+
+=== 645 | find_error(nums)
+T The list should have every number from 1 to n once. One number is there twice, so another one is missing. Give back [the double one, the missing one].
+I A class with numbered chairs. Two children sit on one chair, so another chair stays empty.
+K Count every number. 2 is the double one, 0 is the missing one.
+O n | n
+def find_error(nums):
+    count = {}
+    for x in nums:
+        count[x] = count.get(x, 0) + 1  # We saw {x} {count[x]} time(s).
+    for x in range(1, len(nums) + 1):
+        if count.get(x, 0) == 2:  # Was {x} there twice?
+            double = x  # {x} is the double one.
+        if count.get(x, 0) == 0:  # Was {x} never there?
+            missing = x  # {x} is the missing one.
+    return [double, missing]
+t [1,2,2,4] => [2,3]
+t [1,1] => [1,2]
+t [3,2,3,4,6,5]
+g (lambda n: (lambda p,i: (p[:i]+[p[(i+1)%n]]+p[i+1:],))(R.sample(range(1,n+1),n),ri(0,n-1)))(ri(2,7))
+b [next(x for x in nums if nums.count(x)==2), next(x for x in range(1,len(nums)+1) if x not in nums)]
+
+=== 122 | max_profit(prices)
+T You may buy and sell as often as you like, but hold only one share. What is the biggest profit in total?
+I A mountain path: count only the meters that go up. Every small climb counts.
+K Add every step up. Ignore every step down.
+O n | 1
+def max_profit(prices):
+    total = 0
+    for i in range(1, len(prices)):
+        if prices[i] > prices[i - 1]:  # Is today ({prices[i]}) more than yesterday ({prices[i - 1]})?
+            total += prices[i] - prices[i - 1]  # Take the climb: {prices[i] - prices[i - 1]}. In total: {total}.
+    return total
+P bars:prices
+t [7,1,5,3,6,4] => 7
+t [1,2,3,4,5] => 4
+t [7,6,4,3,1] => 0
+g (L(1,6,0,9),)
+B def brute(p):
+    def go(i, have):
+        if i == len(p): return 0
+        return max(go(i+1, have), (p[i] + go(i+1, 0)) if have else (-p[i] + go(i+1, 1)))
+    return go(0, 0)
+
+=== 189 | rotate(nums, k) | r=arg0
+T Move all numbers k places to the right. Numbers that fall off the end come back at the front. Change the list itself.
+I Three flips of a pancake: flip all, flip the first part, flip the rest.
+K Turn all around, then the first k, then the rest.
+O n | 1
+def rotate(nums, k):
+    n = len(nums)
+    k %= n  # A full round changes nothing, so k is {k}.
+    def flip(left, right):
+        while left < right:  # Is there still a pair to swap ({left} and {right})?
+            nums[left], nums[right] = nums[right], nums[left]
+            left += 1
+            right -= 1
+    flip(0, n - 1)  # All are turned around: {nums}.
+    flip(0, k - 1)  # The first {k} are turned around: {nums}.
+    flip(k, n - 1)  # The rest is turned around: {nums}.
+P ptr:nums:left ptr:nums:right hide:calls
+t [1,2,3,4,5,6,7], 3 => [5,6,7,1,2,3,4]
+t [-1,-100,3,99], 2 => [3,99,-1,-100]
+t [1], 5
+g (L(1,7,0,9), ri(0,9))
+b (lambda j: nums[len(nums)-j:]+nums[:len(nums)-j])(k%len(nums))
+
+=== 66 | plus_one(digits)
+T The list holds the digits of a number. Add 1 and give back the digits.
+I The counter of an old bike: when a 9 turns, it becomes 0 and pushes the next wheel.
+K 9 becomes 0 and goes on to the left. Any other digit: +1 and stop.
+O n | 1
+def plus_one(digits):
+    for i in range(len(digits) - 1, -1, -1):  # Look at the digit in place {i}: {digits[i]}.
+        if digits[i] < 9:  # Is {digits[i]} smaller than 9?
+            digits[i] += 1  # Just add 1. Finished.
+            return digits
+        digits[i] = 0  # 9 + 1 is 10: write 0 and carry 1 to the left.
+    return [1] + digits  # All were 9. Put a 1 in front.
+t [1,2,9] => [1,3,0]
+t [9,9,9] => [1,0,0,0]
+t [4,3,2,1]
+t [0]
+g (pick([[9]*ri(1,4), [ri(1,9)]+L(0,4,7,9)]),)
+b [int(c) for c in str(int(''.join(map(str,digits)))+1)]
+
+=== 43 | multiply(a, b)
+T Two numbers are given as text. Multiply them without turning the whole text into a number. Give back text.
+I Multiplying on paper in school: every digit of one number with every digit of the other, written in the right column.
+K Digit i times digit j lands in places i + j and i + j + 1.
+O len(a) × len(b) | len(a) + len(b)
+def multiply(a, b):
+    if a == "0" or b == "0":
+        return "0"
+    res = [0] * (len(a) + len(b))  # The answer has at most {len(a) + len(b)} digits. Start with zeros.
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            x = int(a[i]) * int(b[j]) + res[i + j + 1]  # {a[i]} × {b[j]} plus what is already there is {x}.
+            res[i + j + 1] = x % 10  # Write the last digit, {x % 10}, in place {i + j + 1}.
+            res[i + j] += x // 10  # Carry {x // 10} one place to the left.
+    return "".join(map(str, res)).lstrip("0")  # Join the digits and drop a 0 in front.
+t "12", "34" => "408"
+t "2", "3" => "6"
+t "123", "456" => "56088"
+t "0", "52"
+g (str(ri(0,999)), str(ri(0,999)))
+b str(int(a)*int(b))
+
+=== 1752 | check(nums)
+T Was this list sorted once and then turned (the front part moved to the end)?
+I Walk around a round table. In a sorted circle you step down only once.
+K Count the steps down in the circle. One or none is fine.
+O n | 1
+def check(nums):
+    drops = 0
+    for i in range(len(nums)):
+        after = nums[(i + 1) % len(nums)]  # After {nums[i]} comes {after}. (After the last one comes the first.)
+        if nums[i] > after:  # Is {nums[i]} → {after} a step down?
+            drops += 1  # That is step down number {drops}.
+    return drops <= 1  # There is at most one step down: {drops <= 1}.
+t [3,4,5,1,2] => True
+t [2,1,3,4] => False
+t [1,2,3] => True
+g (pick([L(1,5,0,4), (lambda s: s[2:]+s[:2])(sorted(L(3,6,0,6)))]),)
+b any(nums[i:]+nums[:i]==sorted(nums) for i in range(len(nums)))
+
+=== 1929 | get_concatenation(nums)
+T Write the list twice, one after the other.
+I A song with a repeat sign: sing it, then sing it again.
+K nums + nums glues two lists together.
+O n | n
+def get_concatenation(nums):
+    ans = []
+    for _ in range(2):  # Go through the list again.
+        for x in nums:
+            ans.append(x)
+    return ans
+t [1,2,1] => [1,2,1,1,2,1]
+t [1,3,2,1] => [1,3,2,1,1,3,2,1]
+t [4]
+g (L(1,6,0,9),)
+b nums+nums
+
+=== 1287 | find_special(nums)
+T The list is sorted. One number fills more than a quarter of it. Which one?
+I A long fence has pictures in order. If one picture covers more than a quarter, you see the same picture again a quarter further on.
+K Sorted: compare each place with the one a quarter further.
+O n | 1
+def find_special(nums):
+    q = len(nums) // 4  # A quarter of {len(nums)} is {q}.
+    for i in range(len(nums) - q):
+        if nums[i] == nums[i + q]:  # Is {nums[i]} also {q} place(s) further on ({nums[i + q]})?
+            return nums[i]  # So {nums[i]} covers more than a quarter.
+t [1,2,2,6,6,6,6,7,10] => 6
+t [1,1] => 1
+t [3]
+g (lambda a: (sorted([a]*3+L(0,7,0,20)),))(ri(0,20))
+b next(x for x in nums if nums.count(x)*4>len(nums))
+V def valid(args, got, want): return args[0].count(got)*4 > len(args[0])
+
+=== 119 | get_row(k)
+T Pascal's triangle: every number is the sum of the two numbers above it. Give back row k (the first row is row 0).
+I A wall of bricks: each brick carries the sum of the two bricks above it.
+K Go from right to left, so an old number is not lost.
+O k² | k
+def get_row(k):
+    row = [1] * (k + 1)  # Row {k} has {k + 1} numbers. Start with ones.
+    for i in range(2, k + 1):  # Build row {i}.
+        for j in range(i - 1, 0, -1):
+            row[j] += row[j - 1]  # Place {j} gets its left neighbour on top: {row[j]}.
+    return row
+t 4 => [1,4,6,4,1]
+t 3 => [1,3,3,1]
+t 0 => [1]
+t 1
+g (ri(0,9),)
+b [math.comb(k,i) for i in range(k+1)]
+
+=== 118 | generate(n)
+T Give back the first n rows of Pascal's triangle. Every number is the sum of the two numbers above it.
+I A wall of bricks: each brick carries the sum of the two bricks above it. The bricks at the edges are 1.
+K Ones at both ends. In between: left above + right above.
+O n² | n²
+def generate(n):
+    rows = [[1]]  # The first row is [1].
+    while len(rows) < n:  # Do we have fewer than {n} rows ({len(rows)})?
+        last = rows[-1]  # The last row is {last}.
+        new = [1]
+        for i in range(1, len(last)):
+            new.append(last[i - 1] + last[i])  # {last[i - 1]} + {last[i]} = {new[-1]}.
+        new.append(1)  # Every row ends with 1.
+        rows.append(new)
+    return rows
+t 5 => [[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1]]
+t 1 => [[1]]
+g (ri(1,8),)
+b [[math.comb(r,i) for i in range(r+1)] for r in range(n)]
+
+=== 1331 | array_rank_transform(arr)
+T Change every number into its rank: the smallest gets 1, the next bigger one 2, and so on. Equal numbers get the same rank.
+I A race: the fastest gets place 1. Two people with the same time share a place.
+K Sort without doubles, then number them with a dictionary.
+O n log n | n
+def array_rank_transform(arr):
+    rank = {}
+    for x in sorted(set(arr)):  # The next bigger number is {x}.
+        rank[x] = len(rank) + 1  # {x} gets rank {rank[x]}.
+    return [rank[x] for x in arr]  # Change every number into its rank.
+t [40,10,20,30] => [4,1,2,3]
+t [100,100,100] => [1,1,1]
+t []
+g (L(0,7,-5,9),)
+b [sum(y<x for y in set(arr))+1 for x in arr]
+
+=== 2364 | count_bad_pairs(nums)
+T A pair of places i < j is bad when j − i is not nums[j] − nums[i]. How many bad pairs are there?
+I Friends walk at the same speed. Who started on the same line stays together. Count the pairs that do not walk together.
+K Good pairs have the same nums[i] − i. Count all pairs minus the good ones.
+O n | n
+def count_bad_pairs(nums):
+    seen = {}
+    bad = 0
+    for i, x in enumerate(nums):
+        key = x - i  # {x} − {i} = {key}.
+        good = seen.get(key, 0)  # {good} earlier number(s) had the same {key}. Those pairs are good.
+        bad += i - good  # {i} earlier numbers, {good} good: {i - good} new bad pairs. Total {bad}.
+        seen[key] = good + 1
+    return bad
+t [4,1,3,3] => 5
+t [1,2,3,4,5] => 0
+g (L(1,7,0,6),)
+b sum(j-i!=nums[j]-nums[i] for j in range(len(nums)) for i in range(j))
+
+=== 166 | fraction_to_decimal(a, b)
+T Divide a by b and write the result as text. If digits repeat forever, put them in brackets: 1/3 is "0.(3)".
+I Long division in school. When you meet the same rest again, everything after it repeats.
+K Remember where each rest was seen. The same rest = the start of the brackets.
+O b | b
+def fraction_to_decimal(a, b):
+    if a == 0:
+        return "0"
+    sign = "-" if (a < 0) != (b < 0) else ""
+    a, b = abs(a), abs(b)
+    text = sign + str(a // b)  # Before the point: {text}.
+    rest = a % b  # The rest is {rest}.
+    if rest == 0:
+        return text
+    text += "."
+    seen = {}
+    while rest and rest not in seen:  # Is the rest {rest} new, and not 0?
+        seen[rest] = len(text)  # Rest {rest} starts at place {len(text)} of the text.
+        rest *= 10  # Bring down a 0: {rest}.
+        text += str(rest // b)  # {b} fits {rest // b} times. The text is {text}.
+        rest %= b  # The new rest is {rest}.
+    if rest:  # Did a rest come back ({rest})?
+        text = text[:seen[rest]] + "(" + text[seen[rest]:] + ")"  # Put brackets around the part that repeats.
+    return text
+t 4, 333 => "0.(012)"
+t 1, 2 => "0.5"
+t 2, 1 => "2"
+t 1, 6 => "0.1(6)"
+t -50, 8 => "-6.25"
+a 1, 6
+g (ri(-30,30), pick([-7,-3,1,2,3,4,6,7,8,9,11,12,13]))
+B def brute(a, b):
+    from fractions import Fraction
+    f = Fraction(a, b); s = '-' if f < 0 else ''; f = abs(f); w = int(f); f -= w; out = s + str(w)
+    if f == 0: return out
+    d = f.denominator; pre = 0
+    while d % 2 == 0 or d % 5 == 0:
+        d = d // 2 if d % 2 == 0 and d % 5 else d // 5 if d % 5 == 0 and d % 2 else d // 10; pre += 1
+    x = f * 10 ** pre; head = str(int(x)).zfill(pre) if pre else ''; x -= int(x)
+    if d == 1: return out + '.' + head
+    k = 1
+    while (10 ** k - 1) % d: k += 1
+    return out + '.' + head + '(' + str(int(x * (10 ** k - 1))).zfill(k) + ')'
+
+=== 249 | group_strings(words) | c=groups
+T Shifting moves every letter one step in the alphabet: "abc" → "bcd", and "z" → "a". Put words into one group if shifting turns one into the other.
+I The same melody, started on a higher note. The steps between the notes stay the same.
+K The key is the distance of every letter to the first letter.
+O all letters | all letters
+def group_strings(words):
+    groups = {}
+    for w in words:
+        key = tuple((ord(ch) - ord(w[0])) % 26 for ch in w)  # Steps from the first letter of {w}: {key}.
+        if key not in groups:  # Is this melody new?
+            groups[key] = []
+        groups[key].append(w)  # {w} goes into this group.
+    return list(groups.values())
+t ["abc","bcd","xyz","az","ba","a","z"] => [["abc","bcd","xyz"],["az","ba"],["a","z"]]
+t ["a"]
+t ["ab","ba"]
+g ([W(1,3,'abyz') for _ in range(ri(1,6))],)
+B def brute(words):
+    sh = lambda w: chr((ord(w) - 97 + 1) % 26 + 97); out = []
+    for w in words:
+        for g in out:
+            x = g[0]
+            for _ in range(26):
+                if x == w: g.append(w); break
+                x = ''.join(sh(c) for c in x)
+            else: continue
+            break
+        else: out.append([w])
+    return out
+
+=== 229 | majority_element(nums) | c=sorted
+T Which numbers fill more than a third of the list? There can be at most two.
+I Three people with three different flags leave together, again and again. Only big teams are still there at the end.
+K Keep two candidates. A third number removes one of each. Count again at the end.
+O n | 1
+def majority_element(nums):
+    count = {}
+    for x in nums:
+        count[x] = count.get(x, 0) + 1  # One more {x}: {count[x]}.
+        if len(count) == 3:  # Do we hold 3 different numbers?
+            for k in list(count):
+                count[k] -= 1  # One {k} leaves. {count[k]} left.
+                if count[k] == 0:
+                    del count[k]  # No {k} is left.
+    out = []
+    for k in count:  # Check the candidate {k}.
+        if nums.count(k) > len(nums) // 3:  # Is {k} there more than {len(nums) // 3} times ({nums.count(k)})?
+            out.append(k)
+    return out
+t [3,2,3] => [3]
+t [1,2] => [1,2]
+t [1,1,1,3,3,2,2,2] => [1,2]
+t [4]
+g (L(1,8,0,3),)
+b [x for x in set(nums) if nums.count(x)*3>len(nums)]
+
+=== 498 | find_diagonal_order(grid)
+T Read the grid along its diagonals, first up, then down, then up again. Give back the list.
+I A mower that drives along slanted lines and turns at the edge.
+K Cells of one diagonal have the same r + c. Turn every second diagonal around.
+O rows × cols | rows × cols
+def find_diagonal_order(grid):
+    lines = {}
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if r + c not in lines:
+                lines[r + c] = []  # A new diagonal: number {r + c}.
+            lines[r + c].append(grid[r][c])  # {grid[r][c]} is on diagonal {r} + {c} = {r + c}.
+    out = []
+    for d in range(len(lines)):
+        if d % 2 == 0:  # Is diagonal {d} an even one?
+            lines[d].reverse()  # Read it upwards: {lines[d]}.
+        out += lines[d]
+    return out
+t [[1,2,3],[4,5,6],[7,8,9]] => [1,2,4,7,5,3,6,8,9]
+t [[1,2],[3,4]] => [1,2,3,4]
+t [[6]]
+g (G(4,4,range(10)),)
+b [grid[r][c] for d in range(len(grid)+len(grid[0])-1) for r,c in ((lambda P: P[::-1] if d%2==0 else P)([(r,d-r) for r in range(len(grid)) if 0<=d-r<len(grid[0])]))]
+
+=== 41 | first_missing_positive(nums)
+T Which is the smallest number 1, 2, 3, … that is not in the list? Use no extra list.
+I Numbered coat hooks: coat 1 belongs on hook 1. Hang every coat on its own hook, then look for the first wrong one.
+K Put the number x in place x − 1. The first wrong place gives the answer.
+O n | 1
+def first_missing_positive(nums):
+    n = len(nums)
+    for i in range(n):
+        while 1 <= nums[i] <= n and nums[nums[i] - 1] != nums[i]:  # Does {nums[i]} have a hook, and is it not there yet?
+            home = nums[i] - 1  # {nums[i]} belongs in place {home}.
+            nums[i], nums[home] = nums[home], nums[i]  # Swap it there.
+    for i in range(n):
+        if nums[i] != i + 1:  # Is the wrong number in place {i} ({nums[i]}, should be {i + 1})?
+            return i + 1
+    return n + 1  # All hooks are right, so the next number is missing.
+t [3,4,-1,1] => 2
+t [1,2,0] => 3
+t [7,8,9,11,12] => 1
+t [1]
+g (L(1,7,-2,8),)
+b next(x for x in range(1,len(nums)+2) if x not in nums)

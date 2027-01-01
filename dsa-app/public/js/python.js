@@ -11,10 +11,13 @@ export function start() {
   return up;
 }
 export function stop() { if (w) w.terminate(); w = null; up = null; for (const f of wait.values()) f({ error: 'Stopped.', line: null, out: '' }); wait.clear(); }
-export async function run(code, spec, limit = 10000) {
+export const run = (code, spec) => send({ code, spec: spec ? JSON.stringify(spec) : null });
+// Runs a solution slowly and writes down every step (trace.py).
+export const trace = args => send({ trace: args });
+async function send(job, limit = 10000) {
   await start();
   return new Promise(res => {
     const id = ++n, t = setTimeout(() => { wait.delete(id); stop(); res({ error: 'Your program ran for more than 10 seconds, so I stopped it. Is there a loop that never ends?', line: null, out: '' }); }, limit);
-    wait.set(id, r => { clearTimeout(t); res(r); }); w.postMessage({ id, code, spec: spec ? JSON.stringify(spec) : null });
+    wait.set(id, r => { clearTimeout(t); res(r); }); w.postMessage({ id, ...job });
   });
 }

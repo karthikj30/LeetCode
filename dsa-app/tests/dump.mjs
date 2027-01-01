@@ -1,6 +1,6 @@
 // Prints the frames of all animations as JSON, for tests/check_animations.py
-import { VIZ } from '../js/viz/all.js';
-import { randomSet, parse, show } from '../js/input.js';
+import { VIZ } from '../public/js/viz/all.js';
+import { randomSet, parse, show } from '../public/js/input.js';
 const N = +process.argv[2] || 20, out = [];
 const J = (k, v) => (v === Infinity ? 'INF' : v instanceof Map ? Object.fromEntries(v) : v);
 for (const v of VIZ) {

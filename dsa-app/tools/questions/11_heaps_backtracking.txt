@@ -1,0 +1,871 @@
+=== 347 | top_k_frequent(nums, k) | c=sorted
+T Which k numbers are in the list most often?
+I An election: count the votes, sort the names by votes, take the first k.
+K Count with a dictionary, sort by the count.
+O n log n | n
+def top_k_frequent(nums, k):
+    count = {}
+    for x in nums:
+        count[x] = count.get(x, 0) + 1  # {x} has {count[x]} vote(s).
+    order = sorted(count, key=lambda x: -count[x])  # Most votes first: {order}.
+    return order[:k]
+V def valid(args, got, want):
+    a = args[0]; return len(set(got)) == len(got) == args[1] and sorted(a.count(x) for x in got) == sorted(a.count(x) for x in want)
+t [1,1,1,2,2,3], 2 => [1,2]
+t [1], 1 => [1]
+t [4,4,4,7,7,9,9,9,9], 2
+g (lambda a: (a, ri(1,len(set(a)))))(L(1,9,0,5))
+b sorted(set(nums),key=lambda x:-nums.count(x))[:k]
+
+=== 215 | find_kth_largest(nums, k)
+T Which is the k-th biggest number in the list?
+I A podium with k places. If a better one comes, the weakest on the podium must go. At the end, the weakest on the podium is the answer.
+K Min-heap with k numbers. The smallest in it is the answer.
+O n log k | k
+from heapq import heappush, heappop
+def find_kth_largest(nums, k):
+    heap = []
+    for x in nums:
+        heappush(heap, x)  # {x} goes on the podium.
+        if len(heap) > k:  # Are there more than {k} on it ({len(heap)})?
+            heappop(heap)  # The smallest must go.
+    return heap[0]
+t [3,2,1,5,6,4], 2 => 5
+t [3,2,3,1,2,4,5,5,6], 4 => 4
+t [1], 1
+g (lambda a: (a, ri(1,len(a))))(L(1,9,0,20))
+b sorted(nums)[-k]
+
+=== 295 | class MedianFinder | c=
+T Numbers come one by one. At any time, say the median (the middle value).
+I Two groups: the small half and the big half. The biggest of the small ones and the smallest of the big ones stand at the border. There is the middle.
+K Two heaps. small is a max-heap (save −x). Keep the sizes equal, small may have one more.
+O log n to add, 1 to ask | n
+from heapq import heappush, heappop
+class MedianFinder:
+    def __init__(self):
+        self.small = []
+        self.big = []
+    def add_num(self, x):
+        heappush(self.small, -x)  # {x} goes to the small half first (saved as {-x}).
+        heappush(self.big, -heappop(self.small))  # The biggest of the small half moves to the big half: {big[0]} is in front there.
+        if len(self.big) > len(self.small):  # Does the big half have more numbers?
+            heappush(self.small, -heappop(self.big))  # The smallest of the big half moves back.
+    def find_median(self):
+        if len(self.small) > len(self.big):  # Does the small half have one more?
+            return float(-self.small[0])  # Its biggest, {-small[0]}, is the middle.
+        return (-self.small[0] + self.big[0]) / 2  # The middle of {-small[0]} and {big[0]}.
+t ["MedianFinder","add_num","add_num","find_median","add_num","find_median"], [[],[1],[2],[],[3],[]] => [None,None,None,1.5,None,2.0]
+t ["MedianFinder","add_num","find_median"], [[],[5],[]]
+g (lambda V: (["MedianFinder"]+["add_num","find_median"]*len(V),[[]]+[x for v in V for x in ([v],[])]))(L(1,6,-9,9))
+B def brute(ops, vals):
+    S = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'add_num': S.append(v[0]); S.sort(); out.append(None)
+        else: out.append((S[(len(S)-1)//2] + S[len(S)//2]) / 2)
+    return out
+
+=== 703 | class KthLargest
+T Numbers keep coming. After every new one, say the k-th biggest number so far.
+I The podium again: only the best k may stand on it.
+K Min-heap with k numbers. Its smallest is the answer.
+O log k | k
+from heapq import heappush, heappop
+class KthLargest:
+    def __init__(self, k, nums):
+        self.k = k
+        self.heap = []
+        for x in nums:
+            self.add(x)
+    def add(self, x):
+        heappush(self.heap, x)  # {x} goes on the podium.
+        if len(self.heap) > self.k:  # Are there more than {k} on it?
+            heappop(self.heap)  # The smallest must go.
+        return self.heap[0]
+t ["KthLargest","add","add","add","add","add"], [[3,[4,5,8,2]],[3],[5],[10],[9],[4]] => [None,4,5,5,8,8]
+t ["KthLargest","add"], [[1,[]],[7]]
+g (lambda k,a,V: (["KthLargest"]+["add"]*len(V),[[k,a]]+[[v] for v in V]))(*(lambda k:(k,[ri(0,9) for _ in range(k-1+ri(0,2))],L(1,5,0,9)))(ri(1,3)))
+B def brute(ops, vals):
+    k, a = vals[0]; out = [None]
+    for v in vals[1:]: a = a + v; out.append(sorted(a)[-k])
+    return out
+
+=== 355 | class Twitter
+T post(user, tweet), follow(a, b), unfollow(a, b), and get_news_feed(user): the 10 newest tweets of the user and of everybody they follow.
+I A notice board: all notes hang in the order of time. Read from the newest, and only keep those of your friends.
+K Save tweets with their order. Look from the newest to the oldest until you have 10.
+O all tweets for the feed | tweets + follows
+class Twitter:
+    def __init__(self):
+        self.tweets = []
+        self.follows = {}
+    def post(self, user, tweet):
+        self.tweets.append((user, tweet))  # Hang the note on the board: user {user} wrote {tweet}.
+    def get_news_feed(self, user):
+        feed = []
+        friends = self.follows.get(user, set()) | {user}  # User {user} reads: {friends}.
+        for who, tweet in reversed(self.tweets):
+            if who in friends and len(feed) < 10:  # Is {who} one of them?
+                feed.append(tweet)
+        return feed
+    def follow(self, a, b):
+        if a not in self.follows:
+            self.follows[a] = set()
+        self.follows[a].add(b)  # User {a} follows user {b} now.
+    def unfollow(self, a, b):
+        self.follows.get(a, set()).discard(b)  # User {a} does not follow user {b} any more.
+t ["Twitter","post","get_news_feed","follow","post","get_news_feed","unfollow","get_news_feed"], [[],[1,5],[1],[1,2],[2,6],[1],[1,2],[1]] => [None,None,[5],None,None,[6,5],None,[5]]
+t ["Twitter","get_news_feed"], [[],[1]]
+g (lambda o: (["Twitter"]+o,[[]]+[[ri(1,3),i+10] if x=="post" else [ri(1,3)] if x=="get_news_feed" else [ri(1,3),ri(1,3)] for i,x in enumerate(o)]))([pick(["post","post","get_news_feed","follow","unfollow"]) for _ in range(ri(2,25))])
+B def brute(ops, vals):
+    P = []; F = set(); out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        r = None
+        if o == 'post': P.insert(0, v)
+        elif o == 'follow': F.add(tuple(v))
+        elif o == 'unfollow': F.discard(tuple(v))
+        else: r = [t for u, t in P if u == v[0] or (v[0], u) in F][:10]
+        out.append(r)
+    return out
+
+=== 621 | least_interval(tasks, n)
+T Each task is a letter and takes 1 step. Between two equal tasks there must be at least n other steps (or breaks). How many steps do you need at least?
+I Cooking: the dish you need most often sets the rhythm. Put the other dishes into the gaps.
+K (most − 1) × (n + 1) + how many letters have "most". But at least the number of tasks.
+O n | 26
+def least_interval(tasks, n):
+    count = {}
+    for t in tasks:
+        count[t] = count.get(t, 0) + 1  # Task {t}: {count[t]} time(s).
+    most = max(count.values())  # The most frequent task comes {most} time(s).
+    last = sum(1 for c in count.values() if c == most)  # {last} task(s) come that often. They fill the last round.
+    steps = (most - 1) * (n + 1) + last  # ({most} − 1) × ({n} + 1) + {last} = {steps}.
+    return max(steps, len(tasks))  # But never fewer than {len(tasks)} steps.
+t ["A","A","A","B","B","B"], 2 => 8
+t ["A","C","A","B","D","B"], 1 => 6
+t ["A","A","A","B","B","B"], 3 => 10
+g (list(W(1,8,'ABC')), ri(0,3))
+B def brute(tasks, n):
+    from heapq import heappush, heappop
+    c = {t: tasks.count(t) for t in tasks}; free = {t: 0 for t in c}; s = 0
+    while any(c.values()):
+        o = [t for t in c if c[t] and free[t] <= s]
+        if o: t = max(o, key=lambda t: c[t]); c[t] -= 1; free[t] = s + n + 1
+        s += 1
+    return s
+
+=== 1167 | connect_sticks(sticks)
+T Joining two sticks costs their lengths added together. Join all sticks to one. What is the lowest cost?
+I What you join early is paid again and again. So always join the two shortest ones.
+K Heap: take the two smallest, put the sum back.
+O n log n | n
+from heapq import heapify, heappush, heappop
+def connect_sticks(sticks):
+    heapify(sticks)  # Now the shortest stick is always in front.
+    cost = 0
+    while len(sticks) > 1:  # Is there more than one stick ({len(sticks)})?
+        a = heappop(sticks)
+        b = heappop(sticks)  # The two shortest are {a} and {b}.
+        cost += a + b  # Join them for {a + b}. Cost so far: {cost}.
+        heappush(sticks, a + b)
+    return cost
+t [2,4,3] => 14
+t [1,8,3,5] => 30
+t [5] => 0
+g (L(1,5,1,9),)
+B def brute(s):
+    if len(s) < 2: return 0
+    return min(s[i] + s[j] + brute([s[k] for k in range(len(s)) if k not in (i, j)] + [s[i] + s[j]]) for j in range(len(s)) for i in range(j))
+
+=== 1046 | last_stone_weight(stones)
+T Smash the two heaviest stones. Equal: both are gone. Else the difference stays. What is left at the end (0 if nothing)?
+I Always take the two heaviest from a pile that sorts itself: a heap.
+K Python only has a min-heap, so save −x.
+O n log n | n
+from heapq import heapify, heappush, heappop
+def last_stone_weight(stones):
+    heap = [-s for s in stones]  # Save the weights with a minus: {heap}.
+    heapify(heap)
+    while len(heap) > 1:  # Are there at least two stones?
+        a = -heappop(heap)
+        b = -heappop(heap)  # The two heaviest are {a} and {b}.
+        if a > b:  # Is a rest left ({a} − {b} = {a - b})?
+            heappush(heap, b - a)
+    return -heap[0] if heap else 0
+t [2,7,4,1,8,1] => 1
+t [1] => 1
+t [3,3] => 0
+g (L(1,7,1,12),)
+B def brute(s):
+    while len(s) > 1: s = sorted(s); a, b = s.pop(), s.pop(); s += [a-b] if a > b else []
+    return s[0] if s else 0
+
+=== 973 | k_closest(points, k) | c=groups
+T Which k points are closest to (0, 0)?
+I Who lives closest to the town square? You need no square root: compare x² + y².
+K Sort by x² + y² and take k (or a heap with k points).
+O n log n | n
+from heapq import heappush, heappop
+def k_closest(points, k):
+    heap = []
+    for x, y in points:
+        d = x * x + y * y  # Distance of ({x}, {y}): {x}² + {y}² = {d}.
+        heappush(heap, (d, x, y))
+    out = []
+    for _ in range(k):
+        d, x, y = heappop(heap)  # The closest one left is ({x}, {y}).
+        out.append([x, y])
+    return out
+t [[1,3],[-2,2]], 1 => [[-2,2]]
+t [[3,3],[5,-1],[-2,4]], 2 => [[3,3],[-2,4]]
+t [[0,0]], 1
+V def valid(args, got, want): d = lambda P: sorted(x*x+y*y for x, y in P); return d(got) == d(want) and all(got.count(p) <= args[0].count(p) for p in got)
+g (lambda P: (P, ri(1,len(P))))([[ri(-4,4),ri(-4,4)] for _ in range(ri(1,6))])
+b sorted(points,key=lambda p:p[0]**2+p[1]**2)[:k]
+
+=== 767 | reorganize_string(s)
+T Put the letters in a new order so that two equal letters are never next to each other. Not possible: "".
+I Children who chatter must not sit together. Always place a child from the biggest group that is not the one you just placed.
+K Heap by count. Hold back the letter you just used for one round.
+O n log k | k
+from heapq import heapify, heappush, heappop
+def reorganize_string(s):
+    count = {}
+    for ch in s:
+        count[ch] = count.get(ch, 0) + 1  # {ch}: {count[ch]} time(s).
+    heap = [(-n, ch) for ch, n in count.items()]
+    heapify(heap)  # The most frequent letter is in front.
+    out = ""
+    hold = None
+    while heap:  # Is there a letter we may use?
+        n, ch = heappop(heap)
+        out += ch  # Take {ch}: {out}.
+        if hold:  # Is a letter held back?
+            heappush(heap, hold)
+        hold = (n + 1, ch) if n + 1 < 0 else None  # {ch} must wait for one round.
+    return out if len(out) == len(s) else ""  # Did all {len(s)} letters find a place?
+t "aab" => "aba"
+t "aaab" => ""
+t "a"
+a "aabbc"
+V def valid(args, got, want): return got == want or (bool(want) and sorted(got) == sorted(args[0]) and all(x != y for x, y in zip(got, got[1:])))
+g (W(1,6),)
+b next((''.join(p) for p in it.permutations(s) if all(x!=y for x,y in zip(p,p[1:]))),'')
+
+=== 78 | subsets(nums) | c=groups
+T Give back all groups you can make with these numbers, also the empty one. All numbers are different.
+I Pack a bag: for every thing you say yes or no. All yes-no answers give all bags.
+K Save the bag. For every next thing: put it in, go on, take it out.
+O n × 2ⁿ | n
+def subsets(nums):
+    out = []
+    bag = []
+    def go(start):
+        out.append(bag[:])  # Save a copy of the bag: {bag}.
+        for i in range(start, len(nums)):
+            bag.append(nums[i])  # Put {nums[i]} in.
+            go(i + 1)
+            bag.pop()  # Take it out again.
+    go(0)
+    return out
+t [1,2,3] => [[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3]]
+t [0] => [[],[0]]
+g (U(1,6,0,9),)
+b [list(c) for k in range(len(nums)+1) for c in it.combinations(nums,k)]
+
+=== 39 | combination_sum(nums, target) | c=groups
+T Find all groups of numbers with the sum target. You may use a number as often as you like.
+I Pay an amount with coins: try a coin, pay the rest in the same way, take the coin back and try the next one.
+K Same number again: go(i), not go(i + 1).
+O grows fast with target | target
+def combination_sum(nums, target):
+    out = []
+    bag = []
+    def go(start, left):
+        if left == 0:  # Is nothing left to pay ({left})?
+            out.append(bag[:])
+            return
+        for i in range(start, len(nums)):
+            if nums[i] <= left:  # Does {nums[i]} still fit into {left}?
+                bag.append(nums[i])
+                go(i, left - nums[i])
+                bag.pop()  # Take it out again.
+    go(0, target)
+    return out
+t [2,3,6,7], 7 => [[2,2,3],[7]]
+t [2,3,5], 8 => [[2,2,2,2],[2,3,3],[3,5]]
+t [2], 1 => []
+a [2,3], 6
+g (U(1,4,2,8), ri(1,12))
+b [list(c) for k in range(1,target+1) for c in it.combinations_with_replacement(sorted(nums),k) if k*min(nums)<=target and sum(c)==target]
+
+=== 79 | exist(board, word)
+T Can you find the word in the grid? Go from letter to letter, up, down, left or right. Use no cell twice.
+I A walk through a maze of letters with chalk: mark where you are. In a dead end, go back and wipe the mark away.
+K Mark the cell, try 4 ways, wipe the mark.
+O cells × 3^length | length
+def exist(board, word):
+    def go(r, c, i):
+        if i == len(word):  # Are all letters found?
+            return True
+        if r < 0 or c < 0 or r == len(board) or c == len(board[0]) or board[r][c] != word[i]:  # Are we outside, or is it not the letter {word[i]}?
+            return False
+        board[r][c] = "#"  # Mark the cell, so we do not use it twice.
+        found = go(r + 1, c, i + 1) or go(r - 1, c, i + 1) or go(r, c + 1, i + 1) or go(r, c - 1, i + 1)
+        board[r][c] = word[i]  # Wipe the mark away: {word[i]}.
+        return found
+    for r in range(len(board)):
+        for c in range(len(board[0])):
+            if go(r, c, 0):  # Does a way start in row {r}, column {c}?
+                return True
+    return False
+P ptr:word:i
+t [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "ABCCED" => True
+t [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "ABCB" => False
+t [["a"]], "a" => True
+a [["A","B"],["C","D"]], "ABD"
+g (G(3,3,"ab"), W(1,5,'ab'))
+B def brute(b, w):
+    L = [[(r, c)] for r in range(len(b)) for c in range(len(b[0])) if b[r][c] == w[0]]
+    for ch in w[1:]: L = [p + [(r, c)] for p in L for r, c in ((p[-1][0]+1, p[-1][1]), (p[-1][0]-1, p[-1][1]), (p[-1][0], p[-1][1]+1), (p[-1][0], p[-1][1]-1)) if 0 <= r < len(b) and 0 <= c < len(b[0]) and (r, c) not in p and b[r][c] == ch]
+    return bool(L)
+
+=== 131 | partition(s) | c=sorted
+T Cut the text into pieces so that every piece reads the same from both sides. Find all ways.
+I Cut a cake from the left: take a first piece that is fine, then cut the rest in the same way.
+K Every end: piece fine? Take it, go on with the rest, put it back.
+O n × 2ⁿ | n
+def partition(s):
+    out = []
+    cuts = []
+    def go(start):
+        if start == len(s):  # Is the whole text cut?
+            out.append(cuts[:])
+            return
+        for end in range(start + 1, len(s) + 1):
+            piece = s[start:end]
+            if piece == piece[::-1]:  # Does {piece} read the same from both sides?
+                cuts.append(piece)
+                go(end)
+                cuts.pop()  # Put the piece back.
+    go(0)
+    return out
+P ptr:s:start text:piece
+t "aab" => [["a","a","b"],["aa","b"]]
+t "a" => [["a"]]
+g (W(1,6,'ab'),)
+B def brute(s):
+    o = []
+    for m in range(2 ** (len(s) - 1)):
+        p = [s[0]]
+        for i in range(1, len(s)):
+            if m >> (i - 1) & 1: p.append(s[i])
+            else: p[-1] += s[i]
+        if all(x == x[::-1] for x in p): o.append(p)
+    return o
+
+=== 46 | permute(nums) | c=sorted
+T Give back all orders of the numbers.
+I Who sits on the first chair? Try everybody. Then the same question for the next chair, with the people who are left.
+K Choose one that is not used, go on, take it back.
+O n × n! | n
+def permute(nums):
+    out = []
+    row = []
+    def go():
+        if len(row) == len(nums):  # Are all chairs taken?
+            out.append(row[:])
+            return
+        for x in nums:
+            if x not in row:  # Is {x} still free?
+                row.append(x)
+                go()
+                row.pop()  # {x} stands up again.
+    go()
+    return out
+t [1,2,3] => [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+t [0,1] => [[0,1],[1,0]]
+t [1]
+g (U(1,4,0,9),)
+b [list(p) for p in it.permutations(nums)]
+
+=== 51 | solve_n_queens(n) | c=sorted
+T Put n queens on an n × n board so that no two attack each other (same row, column or diagonal). Find all boards.
+I Row by row: try a column. Is it attacked? Try the next. No place? Go back and move the queen before.
+K Diagonals: r + c and r − c stay the same on a diagonal.
+O n! | n
+def solve_n_queens(n):
+    out = []
+    queens = []
+    def go(r):
+        if r == n:  # Does every row have a queen?
+            out.append(["." * c + "Q" + "." * (n - c - 1) for c in queens])
+            return
+        for c in range(n):
+            if all(c != k and abs(c - k) != r - i for i, k in enumerate(queens)):  # Is column {c} in row {r} safe?
+                queens.append(c)
+                go(r + 1)
+                queens.pop()  # Take the queen away and try the next column.
+    go(0)
+    return out
+P queens:queens:n
+t 4 => [[".Q..","...Q","Q...","..Q."],["..Q.","Q...","...Q",".Q.."]]
+t 1 => [["Q"]]
+t 3 => []
+a 4
+g (ri(1,6),)
+b [["."*c+"Q"+"."*(n-c-1) for c in p] for p in it.permutations(range(n)) if all(abs(p[i]-p[j])!=j-i for j in range(n) for i in range(j))]
+
+=== 40 | combination_sum2(nums, target) | c=groups
+T Find all groups with the sum target. Every number may be used once. The same group must not come twice.
+I Coins in your purse: each coin only once. If you already tried a 1-coin here, a second 1-coin gives the same again.
+K Sort. Skip i > start and nums[i] == nums[i − 1]. Go on with i + 1.
+O 2ⁿ | n
+def combination_sum2(nums, target):
+    nums.sort()  # Sort first: {nums}.
+    out = []
+    bag = []
+    def go(start, left):
+        if left == 0:  # Is nothing left to pay ({left})?
+            out.append(bag[:])
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > left:  # Is {nums[i]} too big for {left}?
+                break
+            if i > start and nums[i] == nums[i - 1]:  # Did we just try another {nums[i]} here?
+                continue
+            bag.append(nums[i])
+            go(i + 1, left - nums[i])
+            bag.pop()  # Take it out again.
+    go(0, target)
+    return out
+t [10,1,2,7,6,1,5], 8 => [[1,1,6],[1,2,5],[1,7],[2,6]]
+t [2,5,2,1,2], 5 => [[1,2,2],[5]]
+t [1], 2
+a [1,2,1,3], 4
+g (L(1,7,1,6), ri(1,12))
+b [list(c) for c in {tuple(sorted(c)) for k in range(1,len(nums)+1) for c in it.combinations(nums,k) if sum(c)==target}]
+
+=== 17 | letter_combinations(digits) | c=sorted
+T Old phones: 2 = abc, 3 = def, 4 = ghi, 5 = jkl, 6 = mno, 7 = pqrs, 8 = tuv, 9 = wxyz. Which texts can the digits mean?
+I A combination lock with letters: turn the first wheel, and for each letter turn the next one.
+K For every text so far: add every letter of the next digit.
+O 4ⁿ | 4ⁿ
+def letter_combinations(digits):
+    if not digits:
+        return []
+    keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+    out = [""]
+    for d in digits:
+        new = []
+        for text in out:
+            for ch in keys[d]:
+                new.append(text + ch)  # {text} + {ch} = {text + ch}.
+        out = new  # After digit {d} there are {len(out)} texts.
+    return out
+P hide:keys
+t "23" => ["ad","ae","af","bd","be","bf","cd","ce","cf"]
+t "" => []
+t "2" => ["a","b","c"]
+g (W(0,3,'23456789'),)
+b [''.join(p) for p in it.product(*[{"2":"abc","3":"def","4":"ghi","5":"jkl","6":"mno","7":"pqrs","8":"tuv","9":"wxyz"}[d] for d in digits])] if digits else []
+
+=== 90 | subsets_with_dup(nums) | c=groups
+T Give back all groups you can make. Numbers can be there twice, but the same group must not come twice.
+I Packing a bag with two equal apples: "apple 1" or "apple 2" is the same bag.
+K Sort. Skip i > start and nums[i] == nums[i − 1].
+O n × 2ⁿ | n
+def subsets_with_dup(nums):
+    nums.sort()  # Sort first: {nums}.
+    out = []
+    bag = []
+    def go(start):
+        out.append(bag[:])  # Save a copy of the bag: {bag}.
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:  # Did we just try another {nums[i]} here?
+                continue
+            bag.append(nums[i])
+            go(i + 1)
+            bag.pop()  # Take it out again.
+    go(0)
+    return out
+t [1,2,2] => [[],[1],[1,2],[1,2,2],[2],[2,2]]
+t [0] => [[],[0]]
+g (L(1,6,0,3),)
+b [list(c) for c in {tuple(sorted(c)) for k in range(len(nums)+1) for c in it.combinations(nums,k)}]
+
+=== 77 | combine(n, k) | c=groups
+T Give back all groups of k numbers out of 1 to n.
+I Choose a team of k children who stand in a row. Always go on to the right, so no team comes twice.
+K Start the next loop at i + 1. Stop at k numbers.
+O k × number of answers | k
+def combine(n, k):
+    out = []
+    team = []
+    def go(start):
+        if len(team) == k:  # Is the team full ({len(team)} of {k})?
+            out.append(team[:])
+            return
+        for i in range(start, n + 1):
+            team.append(i)  # {i} joins the team.
+            go(i + 1)
+            team.pop()  # {i} leaves the team.
+    go(1)
+    return out
+t 4, 2 => [[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]
+t 1, 1 => [[1]]
+a 3, 2
+g (lambda n: (n, ri(1,n)))(ri(1,6))
+b [list(c) for c in it.combinations(range(1,n+1),k)]
+
+=== 37 | solve_sudoku(board) | r=arg0
+T Fill the empty cells (".") so that every digit 1 to 9 is once in each row, column and 3 × 3 box. Change the board itself.
+I Write with a pencil: try a digit. If you get stuck later, take the rubber and try the next digit.
+K Find an empty cell, try 1 to 9, go on, or wipe it away.
+O 9^(empty cells), in practice fast | 81
+def solve_sudoku(board):
+    size = len(board)
+    box = 3 if size == 9 else 2
+    def fits(r, c, d):
+        for k in range(size):
+            if board[r][k] == d or board[k][c] == d or board[r // box * box + k // box][c // box * box + k % box] == d:
+                return False
+        return True
+    def go():
+        for r in range(size):
+            for c in range(size):
+                if board[r][c] == ".":  # Is row {r}, column {c} empty?
+                    for k in range(1, size + 1):
+                        d = str(k)
+                        if fits(r, c, d):  # Does {d} fit in row {r}, column {c}?
+                            board[r][c] = d
+                            if go():  # Could we fill all the rest?
+                                return True
+                            board[r][c] = "."  # Stuck. Wipe {d} away.
+                    return False  # No digit fits here. Go back.
+        return True
+    go()
+P cell:board:r:c
+t [list("53..7...."),list("6..195..."),list(".98....6."),list("8...6...3"),list("4..8.3..1"),list("7...2...6"),list(".6....28."),list("...419..5"),list("....8..79")] => [list("534678912"),list("672195348"),list("198342567"),list("859761423"),list("426853791"),list("713924856"),list("961537284"),list("287419635"),list("345286179")]
+t [list("1234"),list("34.."),list("21.3"),list("432.")]
+t [list("1..4"),list("3.12"),list("21.3"),list("4.21")]
+a [list("12.4"),list("341."),list("2.43"),list("432.")]
+V def valid(args, got, want):
+    n = len(got); b = 3 if n == 9 else 2; D = [str(i) for i in range(1, n+1)]; q = args[0]
+    G = [[got[r][c] for c in range(n)] for r in range(n)] + [[got[r][c] for r in range(n)] for c in range(n)] + [[got[r+i][c+j] for i in range(b) for j in range(b)] for r in range(0,n,b) for c in range(0,n,b)]
+    return all(sorted(x) == D for x in G) and all(q[r][c] in ('.', got[r][c]) for r in range(n) for c in range(n))
+g ((lambda s: [[('.' if R.random() < .5 else s[v-1]) for v in row] for row in ([1,2,3,4],[3,4,1,2],[2,1,4,3],[4,3,2,1])])(R.sample("1234",4)),)
+b None
+
+=== 216 | combination_sum3(k, n) | c=groups
+T Find all groups of k different numbers from 1 to 9 with the sum n.
+I Choose k cards out of nine, with the values 1 to 9, and hope for the sum n.
+K Like combinations, but also carry the rest of the sum.
+O 2⁹ | k
+def combination_sum3(k, n):
+    out = []
+    bag = []
+    def go(start, left):
+        if len(bag) == k:  # Do we have {k} numbers?
+            if left == 0:  # Is the sum right ({left} left)?
+                out.append(bag[:])
+            return
+        for x in range(start, 10):
+            if x > left:  # Is {x} too big for {left}?
+                break
+            bag.append(x)
+            go(x + 1, left - x)
+            bag.pop()  # Take it out again.
+    go(1, n)
+    return out
+t 3, 7 => [[1,2,4]]
+t 3, 9 => [[1,2,6],[1,3,5],[2,3,4]]
+t 4, 1 => []
+a 2, 5
+g (ri(2,5), ri(1,25))
+b [list(c) for c in it.combinations(range(1,10),k) if sum(c)==n]
+
+=== 1718 | construct_distanced_sequence(n)
+T Build a list of 2n − 1 numbers: 1 is there once, every other number x up to n twice, with a distance of exactly x between its two places. Give back the biggest such list.
+I Fill seats from the left and always try the biggest number first. The first list that works is the biggest one.
+K First free seat, biggest number first, also fill seat i + x.
+O n! at worst | n
+def construct_distanced_sequence(n):
+    seats = [0] * (2 * n - 1)
+    used = set()
+    def go(i):
+        while i < len(seats) and seats[i]:  # Is seat {i} already taken?
+            i += 1
+        if i == len(seats):  # Are all seats taken?
+            return True
+        for x in range(n, 0, -1):
+            j = i if x == 1 else i + x
+            if x not in used and j < len(seats) and not seats[j]:  # Is {x} unused, and is seat {j} free?
+                used.add(x)
+                seats[i] = seats[j] = x
+                if go(i + 1):  # Could we fill all the rest?
+                    return True
+                used.remove(x)  # {x} does not work here.
+                seats[i] = seats[j] = 0
+        return False
+    go(0)
+    return seats
+t 3 => [3,1,2,3,2]
+t 5 => [5,3,1,4,3,5,2,4,2]
+t 1 => [1]
+g (ri(1,5),)
+B def brute(n):
+    b = []
+    def go(s, k):
+        nonlocal b
+        if k == 0:
+            for i in range(len(s)):
+                if s[i] == 0: b = max(b, s[:i] + [1] + s[i+1:])
+            return
+        for i in range(len(s) - k - 1):
+            if s[i] == s[i+k+1] == 0: t = s[:]; t[i] = t[i+k+1] = k + 1; go(t, k-1)
+    go([0]*(2*n-1), n-1); return b
+
+=== 1980 | find_different_binary_string(nums)
+T There are n different texts of n signs, each sign 0 or 1. Give back a text of the same length that is not in the list.
+I Be different from everybody in one point: from the first person in the first sign, from the second person in the second sign …
+K Take sign i of text i and flip it.
+O n | n
+def find_different_binary_string(nums):
+    out = ""
+    for i, text in enumerate(nums):
+        out += "1" if text[i] == "0" else "0"  # Sign {i} of {text} is {text[i]}. Take the other one: {out}.
+    return out
+V def valid(args, got, want): a = args[0]; return len(got) == len(a[0]) and set(got) <= set("01") and got not in a
+t ["01","10"]
+t ["111","011","001"]
+t ["0"]
+g (lambda n: (R.sample([''.join(p) for p in it.product("01",repeat=n)],n),))(ri(1,4))
+b None
+
+=== 1079 | num_tile_possibilities(tiles)
+T Each tile has a letter. How many different words (1 letter or more) can you lay?
+I Scrabble with your tiles: choose the next letter kind, lay it, go on, take it back.
+K Count the letters. Loop over kinds, not over tiles, so nothing comes twice.
+O number of answers | n
+def num_tile_possibilities(tiles):
+    count = {}
+    for t in tiles:
+        count[t] = count.get(t, 0) + 1  # Tile {t}: {count[t]}.
+    def go():
+        total = 0
+        for t in count:
+            if count[t] > 0:  # Is there still a tile {t} ({count[t]})?
+                count[t] -= 1  # Lay {t}.
+                total += 1 + go()  # One more word, and all longer ones: {total}.
+                count[t] += 1  # Take {t} back.
+        return total
+    return go()
+t "AAB" => 8
+t "AAABBC" => 188
+t "V" => 1
+g (W(1,5,'ABC'),)
+b len({p for k in range(1,len(tiles)+1) for p in it.permutations(tiles,k)})
+
+=== 473 | makesquare(sticks)
+T Can you lay a square with all sticks? Do not break a stick.
+I Four boxes of the same size: put every stick into one of them. Start with the long sticks, they are the hardest to place.
+K Side = sum ÷ 4. Long ones first. Try each box, skip equal boxes.
+O 4ⁿ | n
+def makesquare(sticks):
+    side, rest = divmod(sum(sticks), 4)  # Each side must be {side} long (rest {rest}).
+    if rest or max(sticks) > side:  # Is there a rest, or is a stick too long?
+        return False
+    sticks.sort(reverse=True)  # The long ones first: {sticks}.
+    sides = [0] * 4
+    def go(i):
+        if i == len(sticks):  # Are all sticks placed?
+            return True
+        for k in range(4):
+            if sides[k] + sticks[i] <= side and sides[k] not in sides[:k]:  # Does stick {sticks[i]} fit on side {k} ({sides[k]} so far)?
+                sides[k] += sticks[i]
+                if go(i + 1):  # Could we place all the rest?
+                    return True
+                sides[k] -= sticks[i]  # Take it back.
+        return False
+    return go(0)
+t [1,1,2,2,2] => True
+t [3,3,3,3,4] => False
+t [1,1,1,1] => True
+g (pick([L(4,7,1,4), R.sample([2,2,1,3,4,3,1],7)]),)
+b sum(sticks)%4==0 and any(all(sum(s for s,x in zip(sticks,p) if x==k)*4==sum(sticks) for k in range(4)) for p in it.product(range(4),repeat=len(sticks)))
+
+=== 1239 | max_length(words)
+T Join some of the words. In the joined text no letter may come twice. How long can it get?
+I Choose guests for a party: nobody may come whose name uses a letter that is already on the table.
+K Keep a list of all letter sets so far. Try to add each word to each of them.
+O 2ⁿ | 2ⁿ
+def max_length(words):
+    sets = [""]
+    best = 0
+    for w in words:
+        if len(set(w)) < len(w):  # Does {w} have a letter twice?
+            continue
+        for s in sets[:]:
+            if not set(w) & set(s):  # Do {w} and {s} share no letter?
+                sets.append(s + w)
+                best = max(best, len(s + w))  # {s + w} has {len(s + w)} letters. Best: {best}.
+    return best
+t ["un","iq","ue"] => 4
+t ["cha","r","act","ers"] => 6
+t ["aa"] => 0
+g ([W(1,3,'abcdef') for _ in range(ri(1,5))],)
+b max([len(x) for k in range(len(words)+1) for c in it.combinations(words,k) for x in [''.join(c)] if len(set(x))==len(x)])
+
+=== 698 | can_partition_k_subsets(nums, k)
+T Can you split the numbers into k groups with the same sum?
+I Like the square with four sides, now with k boxes.
+K Target = sum ÷ k. Big numbers first, skip equal boxes.
+O kⁿ | n
+def can_partition_k_subsets(nums, k):
+    goal, rest = divmod(sum(nums), k)  # Every group needs the sum {goal} (rest {rest}).
+    if rest or max(nums) > goal:  # Is there a rest, or is a number too big?
+        return False
+    nums.sort(reverse=True)  # Big numbers first: {nums}.
+    groups = [0] * k
+    def go(i):
+        if i == len(nums):  # Are all numbers placed?
+            return True
+        for g in range(k):
+            if groups[g] + nums[i] <= goal and groups[g] not in groups[:g]:  # Does {nums[i]} fit into group {g} ({groups[g]} so far)?
+                groups[g] += nums[i]
+                if go(i + 1):  # Could we place all the rest?
+                    return True
+                groups[g] -= nums[i]  # Take it back.
+        return False
+    return go(0)
+t [4,3,2,3,5,2,1], 4 => True
+t [1,2,3,4], 3 => False
+t [5], 1
+a [4,3,2,1,2], 3
+g (lambda a: (a, ri(1,min(3,len(a)))))(L(1,7,1,5))
+b sum(nums)%k==0 and any(all(sum(s for s,x in zip(nums,p) if x==j)*k==sum(nums) for j in range(k)) for p in it.product(range(k),repeat=len(nums)))
+
+=== 47 | permute_unique(nums) | c=sorted
+T Give back all different orders. Numbers can be there more than once.
+I Chairs again, with twins: if twin 1 and twin 2 change seats, it looks the same.
+K Count the numbers. Loop over different numbers only.
+O n × n! | n
+def permute_unique(nums):
+    count = {}
+    for x in nums:
+        count[x] = count.get(x, 0) + 1
+    out = []
+    row = []
+    def go():
+        if len(row) == len(nums):  # Are all chairs taken?
+            out.append(row[:])
+            return
+        for x in count:
+            if count[x] > 0:  # Is there still a {x} ({count[x]})?
+                row.append(x)
+                count[x] -= 1
+                go()
+                count[x] += 1
+                row.pop()  # {x} stands up again.
+    go()
+    return out
+t [1,1,2] => [[1,1,2],[1,2,1],[2,1,1]]
+t [1,2,3] => [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+g (L(1,5,0,2),)
+b [list(p) for p in set(it.permutations(nums))]
+
+=== 1415 | get_happy_string(n, k)
+T A happy text uses only a, b, c and never has two equal letters next to each other. Sort all happy texts of length n. Give back number k, or "".
+I A tree of choices, always in the order a, b, c. So the texts come out sorted, and you just count to k.
+K Backtracking in order a, b, c. Stop at number k.
+O 2ⁿ | 2ⁿ
+def get_happy_string(n, k):
+    out = []
+    def go(text):
+        if len(out) == k:  # Do we already have {k} texts?
+            return
+        if len(text) == n:  # Is the text long enough?
+            out.append(text)  # Text number {len(out)} is {text}.
+            return
+        for ch in "abc":
+            if not text or text[-1] != ch:  # Is {ch} different from the last letter of {text}?
+                go(text + ch)
+    go("")
+    return out[-1] if len(out) == k else ""
+t 1, 3 => "c"
+t 1, 4 => ""
+t 3, 9 => "cab"
+a 2, 3
+g (ri(1,5), ri(1,30))
+b (lambda L: L[k-1] if k<=len(L) else "")([''.join(p) for p in it.product("abc",repeat=n) if all(x!=y for x,y in zip(p,p[1:]))])
+
+=== 282 | add_operators(num, target) | c=sorted
+T Put +, − or * (or nothing) between the digits so that the result is target. Find all ways. No number may start with 0 (only 0 itself).
+I At every step, choose the next number and the sign in front. Remember the last part, because "times" belongs only to that.
+K value − last + last × n repairs the sum after a times sign.
+O 4ⁿ | n
+def add_operators(num, target):
+    out = []
+    def go(start, text, value, last):
+        if start == len(num):  # Are all digits used?
+            if value == target:  # Is the result {value} right?
+                out.append(text)
+            return
+        for end in range(start + 1, len(num) + 1):
+            part = num[start:end]
+            if len(part) > 1 and part[0] == "0":  # Does {part} start with 0?
+                break
+            n = int(part)
+            if start == 0:  # Is it the first number?
+                go(end, part, n, n)
+            else:
+                go(end, text + "+" + part, value + n, n)
+                go(end, text + "-" + part, value - n, -n)
+                go(end, text + "*" + part, value - last + last * n, last * n)
+    go(0, "", 0, 0)
+    return out
+P ptr:num:start
+t "123", 6 => ["1*2*3","1+2+3"]
+t "232", 8 => ["2*3+2","2+3*2"]
+t "3456237490", 9191 => []
+a "23", 6
+g (W(1,4,'01234'), ri(-3,12))
+B def brute(num, target):
+    o = []
+    for p in it.product(['', '+', '-', '*'], repeat=len(num)-1):
+        e = num[0] + ''.join(a + b for a, b in zip(p, num[1:]))
+        if any(len(x) > 1 and x[0] == '0' for x in re.split(r'[+*-]', e)): continue
+        if eval(e) == target: o.append(e)
+    return o
+
+=== 140 | word_break(s, words) | c=sorted
+T Put spaces into the text so that every piece is a word of the list. Find all ways.
+I Read a text without spaces: find a word at the start, then read the rest in the same way.
+K For each word that fits at the start: word + all ways for the rest.
+O 2ⁿ | n
+def word_break(s, words):
+    out = []
+    def go(start, text):
+        if start == len(s):  # Is the whole text used?
+            out.append(text)
+            return
+        for w in words:
+            if s.startswith(w, start):  # Does {w} stand at place {start}?
+                go(start + len(w), text + " " + w if text else w)
+    go(0, "")
+    return out
+P ptr:s:start
+t "catsanddog", ["cat","cats","and","sand","dog"] => ["cats and dog","cat sand dog"]
+t "catsandog", ["cats","dog","sand","and","cat"] => []
+t "aaa", ["a","aa"]
+g (W(1,6,'ab'), sorted(set(W(1,3,'ab') for _ in range(3))))
+B def brute(s, words):
+    o = []
+    for m in range(2 ** (len(s) - 1)):
+        p = [s[0]]
+        for i in range(1, len(s)):
+            if m >> (i - 1) & 1: p.append(s[i])
+            else: p[-1] += s[i]
+        if all(x in words for x in p): o.append(' '.join(p))
+    return o

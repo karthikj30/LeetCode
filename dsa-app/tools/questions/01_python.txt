@@ -1,0 +1,229 @@
+=== 7 | reverse(x)
+T Turn the digits of a number around. 123 becomes 321. If the answer does not fit into 32 bits, give back 0.
+I Take coins off one pile and put them on a new pile. The last coin comes first.
+K x % 10 is the last digit. x // 10 cuts it off.
+O digits of x | 1
+def reverse(x):
+    sign = -1 if x < 0 else 1  # Remember the sign: {sign}.
+    x = abs(x)  # Work without the minus: {x}.
+    out = 0
+    while x > 0:  # Is there still a digit in {x}?
+        digit = x % 10  # The last digit is {digit}.
+        out = out * 10 + digit  # Move the answer one place left and add {digit}: {out}.
+        x = x // 10  # Cut the last digit off: {x} is left.
+    out = out * sign  # Put the sign back: {out}.
+    if out < -2**31 or out > 2**31 - 1:  # Is {out} too big for 32 bits?
+        return 0
+    return out
+t 123 => 321
+t -123 => -321
+t 120 => 21
+t 1534236469 => 0
+g pick([ri(-999,999), ri(-2**31,2**31-1)])
+b (lambda s: s if -2**31<=s<2**31 else 0)(int(str(abs(x))[::-1])*(-1 if x<0 else 1))
+
+=== 344 | reverse_string(s) | r=arg0
+T s is a list of letters. Turn it around inside the same list. Do not return anything.
+I Two people stand at the two ends of a row. They swap places, then both walk one step to the middle.
+K Swap the two ends, then step inside.
+O n | 1
+def reverse_string(s):
+    left, right = 0, len(s) - 1  # One finger at each end: {left} and {right}.
+    while left < right:  # Have the fingers not met yet ({left} and {right})?
+        s[left], s[right] = s[right], s[left]
+        left += 1
+        right -= 1  # Both fingers step inside: {left} and {right}.
+t list('hello') => list('olleh')
+t list('ab')
+t ['x']
+g (list(W(1,7,'abcdef')),)
+b s[::-1]
+
+=== 1134 | is_armstrong(n)
+T Take every digit to the power of how many digits there are, and add them. Is the sum the number itself?
+I 153 has 3 digits, and 1³ + 5³ + 3³ = 153. The number builds itself from its own digits.
+K Count the digits first. Then add digit ** count.
+O digits of n | digits of n
+def is_armstrong(n):
+    digits = [int(d) for d in str(n)]  # Write the digits one by one: {digits}.
+    k = len(digits)  # There are {k} digits, so every digit gets the power {k}.
+    total = 0
+    for d in digits:
+        total += d ** k  # {d} to the power {k} is {d ** k}. The sum is {total}.
+    return total == n  # Is {total} the same as {n}?
+t 153 => True
+t 123 => False
+t 9474
+t 10
+g (ri(0,2000),)
+b sum(int(c)**len(str(n)) for c in str(n))==n
+
+=== 9 | is_palindrome(x)
+T Does the number read the same from the left and from the right?
+I Look at 121 in a mirror: it is still 121. But −121 becomes 121−, so a minus is never fine.
+K Build the number backwards and compare.
+O digits of x | 1
+def is_palindrome(x):
+    if x < 0:
+        return False
+    rest = x
+    back = 0
+    while rest > 0:  # Is something left of {rest}?
+        back = back * 10 + rest % 10  # Put the last digit, {rest % 10}, behind: {back}.
+        rest //= 10  # Cut it off. {rest} is left.
+    return back == x  # Is {back} the same as {x}?
+t 121 => True
+t -121 => False
+t 10 => False
+t 0
+g (pick([ri(-50,200), ri(1000,9999), (lambda s:int(s+s[::-1]))(str(ri(1,99)))]),)
+b str(x)==str(x)[::-1]
+
+=== 796 | rotate_string(s, goal)
+T Move the first letter to the end, as often as you like. Can s become goal?
+I A necklace with letters. You may turn it, but not change the order.
+K Write s twice: every turned version hides in s + s.
+O n² | n
+def rotate_string(s, goal):
+    if len(s) != len(goal):  # Do the words have different lengths?
+        return False
+    double = s + s  # Write the word twice: {double}. Every turn is in there.
+    return goal in double  # Look for {goal} in {double}.
+t "abcde", "cdeab" => True
+t "abcde", "abced" => False
+t "aa", "a"
+g (lambda s: (s, pick([W(1,5,'ab'), s[2:]+s[:2]])))(W(1,5,'ab'))
+b any(s[i:]+s[:i]==goal for i in range(len(s)))
+
+=== 202 | is_happy(n)
+T Square every digit and add them up. Do this again and again. Does the number ever become 1?
+I A walk from number to number. Either you get home (1), or you come back to a place you know and walk in a circle forever.
+K A set remembers where you were. Seen before = circle.
+O log n | log n
+def is_happy(n):
+    seen = set()
+    while n != 1:  # Are we not at 1 yet (n is {n})?
+        if n in seen:  # Were we at {n} before?
+            return False  # We walk in a circle.
+        seen.add(n)
+        n = sum(int(d) ** 2 for d in str(n))  # Add the squares of the digits: {n}.
+    return True  # We reached 1.
+t 19 => True
+t 2 => False
+t 1
+t 7
+g (ri(1,300),)
+b (lambda f: f(f,n,0))(lambda f,m,k: m==1 or (k<60 and f(f,sum(int(d)**2 for d in str(m)),k+1)))
+
+=== 507 | is_perfect(num)
+T A number is perfect when the sum of its smaller divisors is the number itself. 6 = 1 + 2 + 3. Is num perfect?
+I Divisors come in pairs that hold hands: for 28 they are 2 and 14, 4 and 7. Find one and you have both.
+K Divisors come in pairs, so look only up to the square root.
+O √n | 1
+def is_perfect(num):
+    if num < 2:
+        return False
+    total = 1  # 1 divides every number, so start with 1.
+    d = 2
+    while d * d <= num:  # Is {d} × {d} still not more than {num}?
+        if num % d == 0:  # Does {d} divide {num} without a rest?
+            total += d  # Add {d}: {total}.
+            if d != num // d:  # Is the partner {num // d} another number?
+                total += num // d  # Add the partner {num // d}: {total}.
+        d += 1
+    return total == num  # Is {total} the same as {num}?
+t 28 => True
+t 7 => False
+t 6
+t 1
+g (pick([6,28,496,ri(1,600)]),)
+b num>1 and sum(d for d in range(1,num) if num%d==0)==num
+
+=== 412 | fizz_buzz(n)
+T Count from 1 to n. Write "Fizz" for numbers in the 3 times table, "Buzz" for the 5 times table, "FizzBuzz" for both, else the number as text.
+I A counting game in a circle of children. Whoever gets a 3-number shouts Fizz.
+K Ask for 15 first. Otherwise "both" is never found.
+O n | n
+def fizz_buzz(n):
+    out = []
+    for i in range(1, n + 1):
+        if i % 15 == 0:  # Can {i} be divided by 3 and by 5?
+            out.append("FizzBuzz")
+        elif i % 3 == 0:  # Can {i} be divided by 3?
+            out.append("Fizz")
+        elif i % 5 == 0:  # Can {i} be divided by 5?
+            out.append("Buzz")
+        else:
+            out.append(str(i))  # Nothing special: write the number {i}.
+    return out
+t 5 => ["1","2","Fizz","4","Buzz"]
+t 15
+t 3 => ["1","2","Fizz"]
+t 1
+g (ri(1,20),)
+b ["Fizz"*(i%3==0)+"Buzz"*(i%5==0) or str(i) for i in range(1,n+1)]
+
+=== 1480 | running_sum(nums)
+T Give back a new list. At every place write the sum of all numbers up to and with that place.
+I Your purse after every shop: you always write down the new total, not only the last price.
+K Carry one total and write it down each time.
+O n | n
+def running_sum(nums):
+    out = []
+    total = 0
+    for x in nums:
+        total += x  # Add {x}. The total is {total}.
+        out.append(total)  # Write {total} down.
+    return out
+t [1,2,3,4] => [1,3,6,10]
+t [1,1,1,1,1]
+t [3,1,2,10,1]
+t [5]
+t [-2,2,-3]
+g (L(1,7,-9,9),)
+b [sum(nums[:i+1]) for i in range(len(nums))]
+
+=== 204 | count_primes(n)
+T How many prime numbers are smaller than n? A prime can only be divided by 1 and itself.
+I Write all numbers on paper. Take the first one that is not crossed out, and cross out its whole times table.
+K Sieve: cross out the times tables. What is left is prime.
+O n log log n | n
+def count_primes(n):
+    if n < 3:
+        return 0
+    prime = [True] * n  # At first, believe that every number is prime.
+    prime[0] = prime[1] = False  # 0 and 1 are not primes.
+    p = 2
+    while p * p < n:  # Is {p} × {p} still smaller than {n}?
+        if prime[p]:  # Is {p} not crossed out?
+            for m in range(p * p, n, p):  # {m} is in the times table of {p}.
+                prime[m] = False  # Cross {m} out.
+        p += 1
+    return sum(prime)  # Count what is not crossed out.
+t 10 => 4
+t 0 => 0
+t 30
+t 2
+a 20
+g (ri(0,80),)
+b sum(all(m%d for d in range(2,m)) for m in range(2,n))
+
+=== 217 | has_duplicate(nums)
+T Is any number in the list more than once? Give back True or False.
+I A guest list at the door. Before you let someone in, look if the name is already on the list.
+K "Seen before?" means: use a set.
+O n | n
+def has_duplicate(nums):
+    seen = set()  # An empty guest list.
+    for x in nums:
+        if x in seen:  # Is {x} already on the guest list?
+            return True  # {x} is here for the second time.
+        seen.add(x)  # {x} is new. Write it on the list.
+    return False  # Nobody came twice.
+t [1,2,3,1] => True
+t [1,2,3,4] => False
+t [7]
+t []
+t [0,4,5,0,3,6]
+g (L(0,7,0,12),)
+b len(set(nums))<len(nums)

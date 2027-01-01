@@ -1,0 +1,410 @@
+=== 1 | two_sum(nums, target) | c=sorted
+T Find the two numbers that add up to target. Give back their places. There is exactly one answer.
+I A dance: every number looks for its partner. You ask the list of people who already came: is my partner here?
+K Ask the dictionary for target − x before you put x in.
+O n | n
+def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        need = target - x  # {x} needs the partner {need}.
+        if need in seen:  # Was {need} here before?
+            return [seen[need], i]
+        seen[x] = i  # Remember: {x} is in place {i}.
+t [2,7,11,15], 9 => [0,1]
+t [3,2,4], 6 => [1,2]
+t [3,3], 6 => [0,1]
+t [5,1,8,-2], 3
+t [0,4,3,0], 0
+a [5,1,8,-2], 3
+g (lambda a,i,j: (a,a[i]+a[j]))(*(lambda n: (U(n,n,-20,20),*R.sample(range(n),2)))(ri(2,6)))
+B def brute(nums, target): return next([i, j] for i in range(len(nums)) for j in range(i+1, len(nums)) if nums[i] + nums[j] == target)
+V def valid(args, got, want): return isinstance(got, (list, tuple)) and len(set(got)) == 2 and sum(args[0][i] for i in got) == args[1]
+
+=== 49 | group_anagrams(words) | c=groups
+T Put words with the same letters into one group. Give back a list of groups. The order does not matter.
+I Sort the letters inside every word. Words with the same letters get the same name tag.
+K The sorted letters are the key of the dictionary.
+O n × k log k | n × k
+def group_anagrams(words):
+    groups = {}
+    for w in words:
+        key = "".join(sorted(w))  # The letters of {w} in order: {key}.
+        if key not in groups:  # Is the name tag {key} new?
+            groups[key] = []
+        groups[key].append(w)  # {w} joins this group.
+    return list(groups.values())
+t ["eat","tea","tan","ate","nat","bat"] => [["eat","tea","ate"],["tan","nat"],["bat"]]
+t [""] => [[""]]
+t ["a"]
+a ["eat","tea","tan","ate"]
+g ([W(1,3,'abc') for _ in range(ri(1,6))],)
+b [[x for x in words if sorted(x)==k] for k in map(list,{tuple(sorted(w)) for w in words})]
+
+=== 128 | longest_consecutive(nums)
+T How long is the longest row of numbers that follow each other (like 4, 5, 6)? The list is not sorted.
+I Dominoes: only start at a stone that has no stone before it. From there, count as far as it goes.
+K Put all in a set. Start only where x − 1 is missing.
+O n | n
+def longest_consecutive(nums):
+    have = set(nums)
+    best = 0
+    for x in have:
+        if x - 1 not in have:  # Is {x - 1} missing, so that a row starts at {x}?
+            end = x
+            while end + 1 in have:  # Is {end + 1} there too?
+                end += 1
+            best = max(best, end - x + 1)  # The row {x} to {end} has {end - x + 1} number(s). Best: {best}.
+    return best
+t [100,4,200,1,3,2] => 4
+t [0,3,7,2,5,8,4,6,0,1] => 9
+t []
+a [7,4,9,3,2]
+g (L(0,8,0,12),)
+B def brute(nums):
+    b = 0
+    for x in nums:
+        k = 0
+        while x + k in nums: k += 1
+        b = max(b, k)
+    return b
+
+=== 2013 | class DetectSquares
+T add([x, y]) saves a point. count([x, y]) says: how many squares can you make with this point as one corner and three saved points?
+I Choose the opposite corner first. Then the other two corners are fixed, and you only look if they are there.
+K Diagonal corner first. Multiply how often the other corners were saved.
+O n for each count | n
+class DetectSquares:
+    def __init__(self):
+        self.points = {}
+    def add(self, point):
+        p = tuple(point)
+        self.points[p] = self.points.get(p, 0) + 1  # Point {p} is there {points[p]} time(s).
+    def count(self, point):
+        x, y = point
+        total = 0
+        for (a, b), n in self.points.items():
+            if a != x and abs(a - x) == abs(b - y):  # Can ({a}, {b}) be the opposite corner?
+                total += n * self.points.get((a, y), 0) * self.points.get((x, b), 0)  # The other corners are ({a}, {y}) and ({x}, {b}). Squares so far: {total}.
+        return total
+t ["DetectSquares","add","add","add","count","count","add","count"], [[],[[3,10]],[[11,2]],[[3,2]],[[11,10]],[[14,8]],[[11,2]],[[11,10]]] => [None,None,None,None,1,0,None,2]
+g (lambda P: (["DetectSquares"]+["add"]*len(P)+["count"]*2,[[]]+[[p] for p in P]+[[[ri(0,2),ri(0,2)]] for _ in range(2)]))([[ri(0,2),ri(0,2)] for _ in range(ri(1,8))])
+B def brute(ops, vals):
+    P = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'add': P.append(tuple(v[0])); out.append(None)
+        else:
+            x, y = v[0]; k = 0
+            for d in (-2, -1, 1, 2):
+                for e in (d, -d): k += P.count((x+d, y)) * P.count((x, y+e)) * P.count((x+d, y+e))
+            out.append(k)
+    return out
+
+=== 36 | is_valid_sudoku(board)
+T A Sudoku board is partly filled ("." is empty). Is no digit twice in a row, a column or a 3 × 3 box?
+I Three inspectors: one for rows, one for columns, one for boxes. Each keeps a list of what they have seen.
+K Save three notes per digit: its row, its column, its box (r // 3, c // 3).
+O 81 | 81
+def is_valid_sudoku(board):
+    seen = set()
+    for r in range(len(board)):
+        for c in range(len(board[0])):
+            d = board[r][c]
+            if d == ".":  # Is this cell empty?
+                continue
+            notes = {("row", r, d), ("col", c, d), ("box", r // 3, c // 3, d)}  # Three notes for the {d}: row {r}, column {c}, box ({r // 3}, {c // 3}).
+            if notes & seen:  # Did an inspector see this before?
+                return False
+            seen |= notes  # Save the three notes.
+    return True
+P cell:board:r:c
+t [list("53..7...."),list("6..195..."),list(".98....6."),list("8...6...3"),list("4..8.3..1"),list("7...2...6"),list(".6....28."),list("...419..5"),list("....8..79")] => True
+t [list("83..7...."),list("6..195..."),list(".98....6."),list("8...6...3"),list("4..8.3..1"),list("7...2...6"),list(".6....28."),list("...419..5"),list("....8..79")] => False
+a [list("53."),list("6.5"),list(".98")]
+g ([[pick('12345.......') for _ in range(9)] for _ in range(9)],)
+B def brute(b):
+    G = [[(r,c) for c in range(9)] for r in range(9)] + [[(r,c) for r in range(9)] for c in range(9)] + [[(r+i,c+j) for i in range(3) for j in range(3)] for r in (0,3,6) for c in (0,3,6)]
+    return all((lambda v: len(v) == len(set(v)))([b[r][c] for r, c in g if b[r][c] != '.']) for g in G)
+
+=== 349 | intersection(a, b) | c=sorted
+T Which numbers are in both lists? Every number only once.
+I Two guest lists: who is invited to both parties?
+K Make a set of the first list and ask it for every number of the second.
+O a + b | a
+def intersection(a, b):
+    first = set(a)  # The first list as a set.
+    both = set()
+    for x in b:
+        if x in first:  # Is {x} also in the first list?
+            both.add(x)
+    return list(both)
+t [1,2,2,1], [2,2] => [2]
+t [4,9,5], [9,4,9,8,4] => [4,9]
+t [1], [2]
+a [4,9,5], [9,4,9,8]
+g (L(1,6,0,6), L(1,6,0,6))
+b [x for x in range(9) if x in a and x in b]
+
+=== 205 | is_isomorphic(s, t)
+T Can you change every letter of s into another letter and get t? One letter always becomes the same letter, and two letters never become the same one.
+I A secret code: a fixed table says which letter stands for which.
+K Two dictionaries, one for each direction.
+O n | different letters
+def is_isomorphic(s, t):
+    to, back = {}, {}
+    for a, b in zip(s, t):
+        if to.get(a, b) != b or back.get(b, a) != a:  # Does {a} → {b} break the code table?
+            return False
+        to[a] = b  # Write down: {a} becomes {b}.
+        back[b] = a
+    return True
+t "egg", "add" => True
+t "foo", "bar" => False
+t "badc", "baba" => False
+t "a", "a"
+a "paper", "title"
+g (lambda n: (W(n,n), W(n,n)))(ri(1,5))
+b [s.index(c) for c in s]==[t.index(c) for c in t]
+
+=== 442 | find_duplicates(nums) | c=sorted
+T The numbers are between 1 and n. Some are there twice. Which ones? Use no extra list.
+I Number x rings the bell at house x. If the bell was already rung (the sign is minus), x came before.
+K Use the minus sign at place x − 1 as a tick.
+O n | 1
+def find_duplicates(nums):
+    out = []
+    for i in range(len(nums)):
+        x = abs(nums[i])  # The number here is {x}. Its house is place {x - 1}.
+        if nums[x - 1] < 0:  # Is there already a minus at place {x - 1}?
+            out.append(x)
+        else:
+            nums[x - 1] = -nums[x - 1]  # Put a minus there: {x} was here.
+    return out
+t [4,3,2,7,8,2,3,1] => [2,3]
+t [1,1,2] => [1]
+t [1]
+a [4,3,2,3,1]
+g (lambda n: (R.sample(list(range(1,n+1))*2,n),))(ri(1,7))
+b [x for x in set(nums) if nums.count(x)==2]
+
+=== 451 | frequency_sort(s)
+T Sort the letters by how often they are there, most frequent first.
+I Order coins by the height of their piles: the highest pile goes first.
+K Count, then sort by the count.
+O n log n | n
+def frequency_sort(s):
+    count = {}
+    for ch in s:
+        count[ch] = count.get(ch, 0) + 1  # {ch}: {count[ch]} time(s).
+    letters = sorted(count, key=lambda ch: -count[ch])  # The most frequent first: {letters}.
+    out = ""
+    for ch in letters:
+        out += ch * count[ch]  # Write {ch} {count[ch]} time(s): {out}.
+    return out
+V def valid(args, got, want):
+    return sorted(got) == sorted(args[0]) and all(got[i] == got[i+1] or got[i] not in got[i+1:] for i in range(len(got)-1)) and [got.count(c) for c in got] == sorted((got.count(c) for c in got), reverse=True)
+t "tree" => "eert"
+t "cccaaa" => "aaaccc"
+t "Aabb" => "bbAa"
+g (W(1,8),)
+b ''.join(c*s.count(c) for c in sorted(set(s),key=lambda c:-s.count(c)))
+
+=== 238 | product_except_self(nums)
+T For every place: multiply all other numbers. Do not use division.
+I Stand in a row of people. One friend tells you the product of all on your left, another one of all on your right. Multiply the two.
+K Left product × right product.
+O n | 1
+def product_except_self(nums):
+    out = [1] * len(nums)
+    left = 1
+    for i in range(len(nums)):
+        out[i] = left  # Everything left of place {i} multiplied: {left}.
+        left *= nums[i]  # Take {nums[i]} along: {left}.
+    right = 1
+    for i in range(len(nums) - 1, -1, -1):  # Now from the right, place {i}.
+        out[i] *= right  # Times everything on the right ({right}): {out[i]}.
+        right *= nums[i]  # Take {nums[i]} along: {right}.
+    return out
+t [1,2,3,4] => [24,12,8,6]
+t [-1,1,0,-3,3] => [0,0,9,0,0]
+t [2,3]
+g (L(2,6,-4,5),)
+b [math.prod(nums[:i]+nums[i+1:]) for i in range(len(nums))]
+
+=== 560 | subarray_sum(nums, k)
+T How many parts of the list (next to each other) have the sum k?
+I A road with distance signs. Two signs with the difference k have exactly k between them.
+K Sum so far = s. Ask: how often did I see s − k before?
+O n | n
+def subarray_sum(nums, k):
+    seen = {0: 1}  # Before the first number the sum is 0.
+    s = 0
+    total = 0
+    for x in nums:
+        s += x  # The sum so far is {s}.
+        total += seen.get(s - k, 0)  # {s} − {k} = {s - k} was there {seen.get(s - k, 0)} time(s). Total: {total}.
+        seen[s] = seen.get(s, 0) + 1  # Remember the sum {s}.
+    return total
+t [1,1,1], 2 => 2
+t [1,2,3], 3 => 2
+t [0,0], 0
+a [1,2,1,2,-3], 3
+g (L(1,8,-3,3), ri(-3,4))
+b sum(sum(nums[i:j])==k for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 303 | class NumArray
+T Many questions: what is the sum from place left to place right? Answer each one fast.
+I A road with distance signs: the way from sign 3 to sign 7 is one subtraction.
+K Save the sums from the start once. Then: sums[right + 1] − sums[left].
+O n once, then 1 | n
+class NumArray:
+    def __init__(self, nums):
+        self.sums = [0]  # Nothing added yet: 0.
+        for x in nums:
+            self.sums.append(self.sums[-1] + x)  # Add {x}: the sum is {sums[-1]}.
+    def sumRange(self, left, right):
+        return self.sums[right + 1] - self.sums[left]  # {sums[right + 1]} − {sums[left]}.
+t ["NumArray","sumRange","sumRange","sumRange"], [[[-2,0,3,-5,2,-1]],[0,2],[2,5],[0,5]] => [None,1,-1,-3]
+t ["NumArray","sumRange"], [[[5]],[0,0]]
+g (lambda a: (["NumArray"]+["sumRange"]*3,[[a]]+[sorted([ri(0,len(a)-1),ri(0,len(a)-1)]) for _ in range(3)]))(L(1,7,-5,9))
+b [None]+[sum(a[1][0][0][l:r+1]) for l,r in a[1][1:]]
+
+=== 724 | pivot_index(nums)
+T Find the first place where the sum on the left is the same as the sum on the right. None: −1.
+I A seesaw: where do you put the middle, so that both sides have the same weight?
+K Right side = total − left − x.
+O n | 1
+def pivot_index(nums):
+    total = sum(nums)  # All together: {total}.
+    left = 0
+    for i, x in enumerate(nums):
+        right = total - left - x  # Left: {left}. Right: {total} − {left} − {x} = {right}.
+        if left == right:  # Are both sides equal ({left} and {right})?
+            return i
+        left += x  # Put {x} on the left side: {left}.
+    return -1
+t [1,7,3,6,5,6] => 3
+t [1,2,3] => -1
+t [2,1,-1] => 0
+g (L(1,7,-3,3),)
+b next((i for i in range(len(nums)) if sum(nums[:i])==sum(nums[i+1:])),-1)
+
+=== 930 | num_subarrays_with_sum(nums, goal)
+T The list has only 0 and 1. How many parts (next to each other) have the sum goal?
+I Distance signs on a road again: two signs with the difference goal.
+K Same trick as "sum equals k": ask for s − goal.
+O n | n
+def num_subarrays_with_sum(nums, goal):
+    seen = {0: 1}
+    s = total = 0
+    for x in nums:
+        s += x  # The sum so far is {s}.
+        total += seen.get(s - goal, 0)  # {s - goal} was there {seen.get(s - goal, 0)} time(s). Total: {total}.
+        seen[s] = seen.get(s, 0) + 1  # Remember the sum {s}.
+    return total
+t [1,0,1,0,1], 2 => 4
+t [0,0,0,0,0], 0 => 15
+t [1], 1
+g (L(1,9,0,1), ri(0,4))
+b sum(sum(nums[i:j])==goal for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 525 | find_max_length(nums)
+T The list has only 0 and 1. How long is the longest part with the same number of 0s and 1s?
+I Walk: 1 is a step up, 0 is a step down. If you are at the same height again, you went up as often as down.
+K 0 counts as −1. Same height again: everything in between is equal.
+O n | n
+def find_max_length(nums):
+    first = {0: -1}  # Before the start you are at height 0.
+    height = 0
+    best = 0
+    for i, x in enumerate(nums):
+        height += 1 if x == 1 else -1  # {x} means: go to height {height}.
+        if height in first:  # Were you at height {height} before?
+            best = max(best, i - first[height])  # From place {first[height]} to {i}: {i - first[height]} numbers. Best: {best}.
+        else:
+            first[height] = i  # First time at height {height}: place {i}.
+    return best
+t [0,1,0] => 2
+t [0,1,1,1,1,1,0,0,0] => 6
+t [0]
+a [0,1,1,0,1,1]
+g (L(1,10,0,1),)
+b max([j-i for i in range(len(nums)) for j in range(i+1,len(nums)+1) if sum(nums[i:j])*2==j-i],default=0)
+
+=== 325 | max_sub_array_len(nums, k)
+T How long is the longest part (next to each other) with the sum k? None: 0.
+I Distance signs: look for the earliest sign that is exactly k before you.
+K Keep only the FIRST place of every sum. Early means long.
+O n | n
+def max_sub_array_len(nums, k):
+    first = {0: -1}  # Before the first number the sum is 0.
+    s = 0
+    best = 0
+    for i, x in enumerate(nums):
+        s += x  # The sum so far is {s}.
+        if s - k in first:  # Was the sum {s - k} there before?
+            best = max(best, i - first[s - k])  # That part has {i - first[s - k]} numbers. Best: {best}.
+        if s not in first:  # Is {s} a new sum?
+            first[s] = i
+    return best
+t [1,-1,5,-2,3], 3 => 4
+t [-2,-1,2,1], 1 => 2
+t [1], 5
+g (L(1,8,-3,3), ri(-3,4))
+b max([j-i for i in range(len(nums)) for j in range(i+1,len(nums)+1) if sum(nums[i:j])==k],default=0)
+
+=== 53 | max_sub_array(nums)
+T Which part of the list (next to each other) has the biggest sum? Give back the sum.
+I You carry a bag through the list. If the bag makes you poorer (it is below 0), drop it and start with a new one.
+K Go on, or start new: max(x, run + x).
+O n | 1
+def max_sub_array(nums):
+    best = run = nums[0]  # Start with the first number: {run}.
+    for x in nums[1:]:
+        run = max(x, run + x)  # Start new with {x}, or go on. Better is {run}.
+        best = max(best, run)  # The best sum so far is {best}.
+    return best
+t [-2,1,-3,4,-1,2,1,-5,4] => 6
+t [1] => 1
+t [5,4,-1,7,8] => 23
+t [-3,-1,-2]
+a [-2,1,-3,4,-1,2]
+g (L(1,8,-6,6),)
+b max(sum(nums[i:j]) for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 152 | max_product(nums)
+T Which part of the list (next to each other) has the biggest product? Give back the product.
+I A minus flips everything: the worst number can become the best with one more minus. So keep both, the best and the worst.
+K Carry the biggest and the smallest. A minus swaps them.
+O n | 1
+def max_product(nums):
+    best = high = low = nums[0]  # Start: {nums[0]} is the best, the highest and the lowest.
+    for x in nums[1:]:
+        options = (x, high * x, low * x)  # Start new, or go on with the highest or the lowest: {options}.
+        high = max(options)  # Highest product that ends here: {high}.
+        low = min(options)  # Lowest product that ends here: {low}.
+        best = max(best, high)  # Best so far: {best}.
+    return best
+t [2,3,-2,4] => 6
+t [-2,0,-1] => 0
+t [-2,3,-4] => 24
+t [-5]
+g (L(1,7,-4,4),)
+b max(math.prod(nums[i:j]) for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 1749 | max_absolute_sum(nums)
+T Take a part of the list (next to each other). How far from 0 can its sum be, up or down?
+I A lift goes up and down. How far apart are the highest and the lowest floor it visits?
+K Run Kadane twice: once for the biggest sum, once for the smallest.
+O n | 1
+def max_absolute_sum(nums):
+    high = low = best = 0
+    for x in nums:
+        high = max(0, high + x)  # Biggest sum that ends here: {high}.
+        low = min(0, low + x)  # Smallest sum that ends here: {low}.
+        best = max(best, high, -low)  # Farthest from 0 so far: {best}.
+    return best
+t [1,-3,2,3,-4] => 5
+t [2,-5,1,-4,3,-2] => 8
+t [0]
+g (L(1,8,-6,6),)
+b max([0]+[abs(sum(nums[i:j])) for i in range(len(nums)) for j in range(i+1,len(nums)+1)])

@@ -1,0 +1,1108 @@
+=== 70 | climb_stairs(n)
+T You climb a stair with n steps. Each time you go up 1 or 2 steps. In how many different ways can you reach the top?
+I To stand on step 5, you came from step 4 or from step 3. So add up the ways of these two.
+K ways[i] = ways[i − 1] + ways[i − 2].
+O n | 1
+def climb_stairs(n):
+    before, now = 1, 1  # Step 0 and step 1: one way each.
+    for i in range(2, n + 1):
+        before, now = now, before + now  # Step {i}: the ways of the two steps below give {now}.
+    return now
+t 2 => 2
+t 3 => 3
+t 1 => 1
+a 6
+g (ri(1,12),)
+b sum(math.comb(n-k,k) for k in range(n//2+1))
+
+=== 198 | rob(nums)
+T Every house has some money. You may not rob two houses next to each other. What is the most money you can get?
+I At every door there are two choices: skip it and keep what you have, or take it plus the best from two houses before.
+K best = max(skip, two before + this house).
+O n | 1
+def rob(nums):
+    two_before = one_before = 0
+    for x in nums:
+        take = two_before + x  # Take this house: {two_before} + {x} = {take}. Skip it: {one_before}.
+        two_before, one_before = one_before, max(one_before, take)  # The better one is {one_before}.
+    return one_before
+t [1,2,3,1] => 4
+t [2,7,9,3,1] => 12
+t [5] => 5
+g (L(1,9,0,9),)
+b max(sum(c) for k in range(len(nums)+1) for p in it.combinations(range(len(nums)),k) if all(b-a>1 for a,b in zip(p,p[1:])) for c in [[nums[i] for i in p]])
+
+=== 213 | rob(nums)
+T The houses stand in a circle, so the first and the last are neighbours. You may not rob two neighbours. What is the most money you can get?
+I The first and the last house never go together. So solve the row twice: once without the first, once without the last.
+K max(row without first, row without last). One house: take it.
+O n | n
+def rob(nums):
+    def row(houses):
+        two_before = one_before = 0
+        for x in houses:
+            take = two_before + x  # Take {x}: {take}. Skip it: {one_before}.
+            two_before, one_before = one_before, max(one_before, take)
+        return one_before  # The best for this row is {one_before}.
+    if len(nums) == 1:  # Is there only one house?
+        return nums[0]
+    return max(row(nums[1:]), row(nums[:-1]))
+t [2,3,2] => 3
+t [1,2,3,1] => 4
+t [1,2,3] => 3
+t [4]
+g (L(1,8,0,9),)
+b max([sum(nums[i] for i in p) for k in range(len(nums)+1) for p in it.combinations(range(len(nums)),k) if all(b-a>1 for a,b in zip(p,p[1:])) and not (len(p)>1 and p[0]==0 and p[-1]==len(nums)-1)])
+
+=== 322 | coin_change(coins, amount)
+T Pay the amount with as few coins as possible. You have as many of each coin as you like. Impossible: −1.
+I To pay 11, the last coin was a 1, a 2 or a 5. So ask: what did 10, 9 and 6 cost? Take the best one and add 1 coin.
+K dp[a] = 1 + the smallest dp[a − coin].
+O amount × coins | amount
+def coin_change(coins, amount):
+    dp = [0] + [float("inf")] * amount  # To pay 0 you need 0 coins. The rest is unknown.
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and dp[a - c] + 1 < dp[a]:  # Is it better to pay {a} with a {c} as the last coin?
+                dp[a] = dp[a - c] + 1  # {a} needs {dp[a]} coin(s).
+    return dp[amount] if dp[amount] < float("inf") else -1
+t [1,2,5], 11 => 3
+t [2], 3 => -1
+t [1], 0 => 0
+a [1,3,4], 6
+g (U(1,3,1,7), ri(0,20))
+B def brute(C, m):
+    S = {0}; k = 0; seen = {0}
+    while S:
+        if m in S: return k
+        S = {a + c for a in S for c in C if a + c <= m} - seen; seen |= S; k += 1
+    return -1
+
+=== 300 | length_of_lis(nums)
+T Cross out some numbers so that the rest goes up all the time (equal is not allowed). How many numbers can stay at most?
+I Every number looks back and asks all smaller ones: "How long is your chain?" It joins the longest one.
+K dp[i] = 1 + the biggest dp[j] with j before i and nums[j] < nums[i].
+O n² | n
+def length_of_lis(nums):
+    dp = [1] * len(nums)  # Every number alone is a chain of length 1.
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:  # Can {nums[i]} follow {nums[j]}?
+                dp[i] = max(dp[i], dp[j] + 1)  # The longest chain that ends with {nums[i]} has {dp[i]} number(s).
+    return max(dp)
+t [10,9,2,5,3,7,101,18] => 4
+t [0,1,0,3,2,3] => 4
+t [7,7,7] => 1
+a [10,9,2,5,3,7]
+g (L(1,8,0,9),)
+b max(k for k in range(1,len(nums)+1) for c in it.combinations(nums,k) if all(x<y for x,y in zip(c,c[1:])))
+
+=== 139 | word_break(s, words)
+T Can you cut the text into words from the list? A word may be used more than once.
+I Stones in a river: you can stand on place 4 if a word of 4 letters leads there. From every stone you can reach, jump on with the next word.
+K dp[end] is True if dp[start] is True and s[start:end] is a word.
+O n² × length | n
+def word_break(s, words):
+    dp = [True] + [False] * len(s)  # Before the first letter everything is fine.
+    for end in range(1, len(s) + 1):
+        for start in range(end):
+            if dp[start] and s[start:end] in words:  # Can we reach place {start}, and is {s[start:end]} a word?
+                dp[end] = True  # So we can reach place {end}.
+                break
+    return dp[-1]
+P ptr:s:start
+t "leetcode", ["leet","code"] => True
+t "applepenapple", ["apple","pen"] => True
+t "catsandog", ["cats","dog","sand","and","cat"] => False
+a "aabab", ["aa","b","ab"]
+g (W(1,8,'ab'), sorted({W(1,3,'ab') for _ in range(ri(1,3))}))
+b bool(re.fullmatch('(?:'+'|'.join(words)+')+',s))
+
+=== 91 | num_decodings(s)
+T A = 1, B = 2, … Z = 26. In how many ways can you read the digits as letters?
+I "12" can be A–B or L. At every place: take one digit (not 0), or two digits from 10 to 26.
+K Like the stairs: + ways one before if the digit is not 0, + ways two before if 10 to 26.
+O n | 1
+def num_decodings(s):
+    before, now = 0, 1
+    for i in range(len(s)):
+        new = 0
+        if s[i] != "0":  # Can {s[i]} be a letter by itself?
+            new += now
+        if i > 0 and "10" <= s[i - 1:i + 1] <= "26":  # Are the last two digits ({s[max(0, i - 1):i + 1]}) a letter together?
+            new += before
+        before, now = now, new  # Up to here there are {now} way(s).
+    return now
+t "12" => 2
+t "226" => 3
+t "06" => 0
+g (W(1,8,'0123'),)
+B def brute(s):
+    if not s: return 1
+    return (brute(s[1:]) if s[0] != '0' else 0) + (brute(s[2:]) if len(s) > 1 and 10 <= int(s[:2]) <= 26 else 0)
+
+=== 1048 | longest_str_chain(words)
+T Word a can come before word b if you get b by putting one letter into a. How long is the longest chain?
+I From the long word to the short one: take out one letter and ask if the rest is in the list.
+K Sort by length. chain[w] = 1 + the best chain of w without one letter.
+O n × length² | n
+def longest_str_chain(words):
+    chain = {}
+    for w in sorted(words, key=len):
+        chain[w] = 1
+        for i in range(len(w)):
+            small = w[:i] + w[i + 1:]
+            if small in chain:  # {w} without letter {i} is {repr(small)}. Is it in the list?
+                chain[w] = max(chain[w], chain[small] + 1)  # The chain to {w} has {chain[w]} word(s).
+    return max(chain.values())
+t ["a","b","ba","bca","bda","bdca"] => 4
+t ["xbc","pcxbcf","xb","cxbc","pcxbc"] => 5
+t ["abcd","dbqca"] => 1
+a ["a","ba","bda","bd"]
+g (sorted({W(1,4,'ab') for _ in range(ri(1,8))}),)
+B def brute(words):
+    def go(w): return 1 + max([go(x) for x in words if len(x) == len(w) + 1 and any(x[:i] + x[i+1:] == w for i in range(len(x)))], default=0)
+    return max(go(w) for w in words)
+
+=== 887 | super_egg_drop(eggs, floors)
+T You have some eggs and a house with many floors. Above a certain floor every egg breaks. How many throws do you need at least to surely find this floor?
+I Ask the other way round: with m throws and k eggs, how many floors can I check? One throw checks this floor, plus the floors below (egg broken) and above (egg fine).
+K can[k] = can[k] + can[k − 1] + 1. Throw until can[eggs] ≥ floors.
+O eggs × throws | eggs
+def super_egg_drop(eggs, floors):
+    can = [0] * (eggs + 1)
+    throws = 0
+    while can[eggs] < floors:  # Do {throws} throw(s) check only {can[eggs]} of {floors} floors?
+        throws += 1
+        for k in range(eggs, 0, -1):
+            can[k] = can[k] + can[k - 1] + 1  # With {k} egg(s) and {throws} throw(s): {can[k]} floors.
+    return throws
+t 1, 2 => 2
+t 2, 6 => 3
+t 3, 14 => 4
+a 2, 6
+g (ri(1,4), ri(1,16))
+B def brute(e, f):
+    M = {}
+    def go(e, f):
+        if f < 1: return 0
+        if e == 1: return f
+        if (e, f) not in M: M[e, f] = 1 + min(max(go(e-1, x-1), go(e, f-x)) for x in range(1, f+1))
+        return M[e, f]
+    return go(e, f)
+
+=== 746 | min_cost_climbing_stairs(cost)
+T Step i costs cost[i]. Pay, then go up 1 or 2 steps. Start on step 0 or 1. What is the lowest price to get over the top?
+I You can come to the top from the last or the second last step. Choose the cheaper one. The same is true for every step.
+K dp = cost + the cheaper one of the two steps before.
+O n | 1
+def min_cost_climbing_stairs(cost):
+    before, now = 0, 0
+    for c in cost:
+        before, now = now, c + min(before, now)  # Leaving this step costs {now} in total.
+    return min(before, now)  # The cheaper one of the last two steps.
+t [10,15,20] => 15
+t [1,100,1,1,1,100,1,1,100,1] => 6
+t [3,2]
+g (L(2,8,0,9),)
+B def brute(c):
+    def go(i): return 0 if i >= len(c) else c[i] + min(go(i+1), go(i+2))
+    return min(go(0), go(1))
+
+=== 377 | combination_sum4(nums, target)
+T In how many ways can you add numbers from the list to get target? You may use a number again. Another order counts as another way.
+I Stairs again: the numbers are the steps you can take. In how many ways do you reach step target?
+K Loop over the SUM outside, over the numbers inside. (Coins without order: the other way round.)
+O target × numbers | target
+def combination_sum4(nums, target):
+    ways = [1] + [0] * target  # For the sum 0 there is one way: take nothing.
+    for s in range(1, target + 1):
+        for x in nums:
+            if x <= s:  # Can {x} be the last number for the sum {s}?
+                ways[s] += ways[s - x]  # Add the ways for {s - x}: {ways[s]}.
+    return ways[target]
+t [1,2,3], 4 => 7
+t [9], 3 => 0
+t [1], 1 => 1
+g (U(1,3,1,5), ri(1,8))
+B def brute(a, t): return 1 if t == 0 else sum(brute(a, t-x) for x in a if x <= t)
+
+=== 368 | largest_divisible_subset(nums) | c=groups
+T Find the biggest group in which, for every two numbers, one divides the other without a rest.
+I Russian dolls: sort by size. Every number looks for the longest row of dolls that fits into it.
+K Sort. Then like "longest rising chain", but with nums[i] % nums[j] == 0.
+O n² | n²
+def largest_divisible_subset(nums):
+    nums.sort()
+    chain = [[x] for x in nums]  # Every number starts alone.
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[i] % nums[j] == 0 and len(chain[j]) + 1 > len(chain[i]):  # Does {nums[j]} divide {nums[i]}, and is the chain longer?
+                chain[i] = chain[j] + [nums[i]]  # The chain of {nums[i]}: {chain[i]}.
+    return max(chain, key=len)
+t [1,2,3] => [1,2]
+t [1,2,4,8] => [1,2,4,8]
+t [7]
+a [1,2,3,6]
+V def valid(args, got, want): return len(got) == len(want) and len(set(got)) == len(got) and set(got) <= set(args[0]) and all(a % b == 0 or b % a == 0 for a in got for b in got)
+g (U(1,7,1,24),)
+b max((list(c) for k in range(1,len(nums)+1) for c in it.combinations(nums,k) if all(a%b==0 or b%a==0 for a in c for b in c)),key=len)
+
+=== 376 | wiggle_max_length(nums)
+T A zigzag list goes up, down, up, down … How many numbers can stay at most if you cross out the others?
+I Count the turns of a mountain road: every time it changes from up to down or back, you have one more.
+K Going up: up = down + 1. Going down: down = up + 1.
+O n | 1
+def wiggle_max_length(nums):
+    up = down = 1
+    for i in range(1, len(nums)):
+        if nums[i] > nums[i - 1]:  # Does it go up from {nums[i - 1]} to {nums[i]}?
+            up = down + 1  # The best zigzag that ends with "up" has {up} numbers.
+        elif nums[i] < nums[i - 1]:  # Does it go down from {nums[i - 1]} to {nums[i]}?
+            down = up + 1  # The best zigzag that ends with "down" has {down} numbers.
+    return max(up, down)
+P bars:nums
+t [1,7,4,9,2,5] => 6
+t [1,17,5,10,13,15,10,5,16,8] => 7
+t [3,3] => 1
+g (L(1,8,0,6),)
+b max(k for k in range(1,len(nums)+1) for c in it.combinations(nums,k) if all(x!=y for x,y in zip(c,c[1:])) and all((y-x)*(z-y)<0 for x,y,z in zip(c,c[1:],c[2:])))
+
+=== 673 | find_number_of_lis(nums)
+T Look for the longest chain of numbers that goes up (you may leave numbers out). How many chains have this length?
+I Every number keeps two notes: how long is my longest chain, and how many such chains are there.
+K Longer chain: copy the count. Equal length: add the count.
+O n² | n
+def find_number_of_lis(nums):
+    size = [1] * len(nums)
+    ways = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:  # Can {nums[i]} follow {nums[j]}?
+                if size[j] + 1 > size[i]:  # Is this chain longer ({size[j] + 1} instead of {size[i]})?
+                    size[i] = size[j] + 1
+                    ways[i] = ways[j]  # Copy the count: {ways[i]}.
+                elif size[j] + 1 == size[i]:  # Is it just as long ({size[i]})?
+                    ways[i] += ways[j]  # Add the count: {ways[i]}.
+    best = max(size)  # The longest chain has {best} number(s).
+    return sum(w for s, w in zip(size, ways) if s == best)
+t [1,3,5,4,7] => 2
+t [2,2,2,2,2] => 5
+t [1]
+a [1,3,5,4]
+g (L(1,8,0,7),)
+B def brute(a):
+    for k in range(len(a), 0, -1):
+        n = sum(all(x < y for x, y in zip(c, c[1:])) for c in it.combinations(a, k))
+        if n: return n
+
+=== 1043 | max_sum_after_partitioning(arr, k)
+T Cut the list into parts with at most k numbers. In each part, every number becomes the biggest one of the part. How big can the sum get?
+I Paint a fence in pieces of at most k boards. Ask for the last piece: how long is it, and what was the best before it?
+K dp[i] = best of dp[i − size] + biggest × size, for size 1 to k.
+O n × k | n
+def max_sum_after_partitioning(arr, k):
+    dp = [0] * (len(arr) + 1)
+    for i in range(1, len(arr) + 1):
+        top = 0
+        for size in range(1, min(k, i) + 1):
+            top = max(top, arr[i - size])  # The last {size} number(s): the biggest is {top}.
+            dp[i] = max(dp[i], dp[i - size] + top * size)  # {dp[i - size]} + {top} × {size} = {dp[i - size] + top * size}. Best for {i} numbers: {dp[i]}.
+    return dp[-1]
+t [1,15,7,9,2,5,10], 3 => 84
+t [1,4,1,5,7,3,6,1,9,9,3], 4 => 83
+t [1], 1 => 1
+a [1,15,7,9], 3
+g (L(1,8,0,9), ri(1,4))
+B def brute(a, k): return max([max(a[:s]) * s + brute(a[s:], k) for s in range(1, min(k, len(a)) + 1)], default=0)
+
+=== 1235 | job_scheduling(start, end, profit)
+T Job i goes from start[i] to end[i] and brings profit[i]. Two jobs must not overlap (touching is fine). What is the most money you can earn?
+I Sort the jobs by their end. For each job: skip it, or take it and add the best you had when it starts.
+K Sort by end. Binary search for the last job that ends before the start.
+O n log n | n
+from bisect import bisect_right
+def job_scheduling(start, end, profit):
+    jobs = sorted(zip(end, start, profit))
+    ends = [0]
+    best = [0]
+    for e, s, p in jobs:  # The next job goes from {s} to {e} and brings {p}.
+        k = bisect_right(ends, s) - 1  # Before {s} the best was {best[k]}.
+        ends.append(e)
+        best.append(max(best[-1], best[k] + p))  # Skip: {best[-2]}. Take: {best[k] + p}. Better: {best[-1]}.
+    return best[-1]
+P hide:start,end,profit
+t [1,2,3,3], [3,4,5,6], [50,10,40,70] => 120
+t [1,2,3,4,6], [3,5,10,6,9], [20,20,100,70,60] => 150
+t [1,1,1], [2,3,4], [5,6,4] => 6
+g (lambda J: ([a for a,b,c in J],[b for a,b,c in J],[c for a,b,c in J]))([(lambda a: (a,a+ri(1,5),ri(1,20)))(ri(1,9)) for _ in range(ri(1,6))])
+b max(sum(profit[i] for i in c) for k in range(len(start)+1) for c in it.combinations(range(len(start)),k) if all(end[i]<=start[j] or end[j]<=start[i] for i,j in it.combinations(c,2)))
+
+=== 62 | unique_paths(m, n)
+T A robot walks from the top left to the bottom right of a grid with m rows and n columns. It only goes right or down. How many ways are there?
+I Every cell asks: in how many ways can you reach the cell above me and the cell on my left? Add both.
+K dp[r][c] = above + left.
+O m × n | m × n
+def unique_paths(m, n):
+    dp = [[1] * n for _ in range(m)]  # In the first row and the first column there is only one way.
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]  # From above {dp[r - 1][c]}, from the left {dp[r][c - 1]}: {dp[r][c]} ways.
+    return dp[-1][-1]
+P cell:dp:r:c
+t 3, 7 => 28
+t 3, 2 => 3
+t 1, 1 => 1
+a 3, 4
+g (ri(1,7), ri(1,7))
+b math.comb(m+n-2,m-1)
+
+=== 72 | min_distance(a, b)
+T Turn word a into word b. One step puts in a letter, takes one out or changes one. How many steps do you need at least?
+I Look at the two last letters. Equal: nothing to do. Else try all three steps and take the cheapest.
+K Same letter: the corner. Else 1 + the smallest of up (take out), left (put in), corner (change).
+O a × b | a × b
+def min_distance(a, b):
+    dp = [[i + j if i == 0 or j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]  # To or from an empty word you need as many steps as there are letters.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:  # Are the letters {a[i - 1]} and {b[j - 1]} the same?
+                dp[i][j] = dp[i - 1][j - 1]  # Nothing to do: take the corner, {dp[i][j]}.
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])  # 1 + the smallest neighbour: {dp[i][j]}.
+    return dp[-1][-1]
+P table:dp:a:b cell:dp:i:j hide:a,b
+t "horse", "ros" => 3
+t "intention", "execution" => 5
+t "", "ab" => 2
+a "cat", "cut"
+g (W(0,5), W(0,5))
+B def brute(a, b):
+    if not a or not b: return len(a) + len(b)
+    return brute(a[1:], b[1:]) if a[0] == b[0] else 1 + min(brute(a[1:], b), brute(a, b[1:]), brute(a[1:], b[1:]))
+
+=== 309 | max_profit(prices)
+T Buy and sell a share as often as you like, but only one at a time. After selling you must rest for one day. What is the biggest profit?
+I Every evening you are in one of three rooms: "I have a share", "I sold today", "I am free". Keep the best amount of money for each room.
+K have = max(have, free − price). sold = have + price. free = max(free, sold of yesterday).
+O n | 1
+def max_profit(prices):
+    have, sold, free = float("-inf"), 0, 0
+    for p in prices:
+        have, sold, free = max(have, free - p), have + p, max(free, sold)  # Price {p}. With a share: {have}. Sold today: {sold}. Free: {free}.
+    return max(sold, free)
+P bars:prices
+t [1,2,3,0,2] => 3
+t [1] => 0
+t [3,2,1] => 0
+g (L(1,8,0,9),)
+B def brute(P):
+    def go(i, h):
+        if i >= len(P): return 0
+        return max(go(i+1, h), P[i] + go(i+2, 0) if h else -P[i] + go(i+1, 1))
+    return go(0, 0)
+
+=== 115 | num_distinct(s, t)
+T In how many ways can you cross out letters of s so that t is left?
+I Go through s letter by letter. Every letter that fits can help, or you can ignore it. Add both.
+K Same letter: above + corner. Other letter: only above.
+O s × t | s × t
+def num_distinct(s, t):
+    dp = [[1] + [0] * len(t) for _ in range(len(s) + 1)]  # The empty word can always be made in one way.
+    for i in range(1, len(s) + 1):
+        for j in range(1, len(t) + 1):
+            dp[i][j] = dp[i - 1][j]  # Ignore {s[i - 1]}: {dp[i][j]} way(s).
+            if s[i - 1] == t[j - 1]:  # Is {s[i - 1]} the letter {t[j - 1]} that we need?
+                dp[i][j] += dp[i - 1][j - 1]  # Use it too: {dp[i][j]} way(s).
+    return dp[-1][-1]
+P table:dp:s:t cell:dp:i:j hide:s,t
+t "rabbbit", "rabbit" => 3
+t "babgbag", "bag" => 5
+t "a", "b" => 0
+a "babb", "bab"
+g (W(1,8,'ab'), W(1,3,'ab'))
+b sum(''.join(c)==t for c in it.combinations(s,len(t)))
+
+=== 516 | longest_palindrome_subseq(s)
+T Cross out letters so that the rest reads the same from both sides. How long can the rest be?
+I Look at the first and the last letter. Equal: both stay, go inside. Else one of them must go.
+K Same ends: 2 + inside. Else the better one of "without first" and "without last".
+O n² | n²
+def longest_palindrome_subseq(s):
+    n = len(s)
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):
+        dp[i][i] = 1  # One letter alone ({s[i]}) has length 1.
+        for j in range(i + 1, n):
+            if s[i] == s[j]:  # From place {i} to {j}: are the ends {s[i]} and {s[j]} the same?
+                dp[i][j] = dp[i + 1][j - 1] + 2  # 2 + the inside: {dp[i][j]}.
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])  # The better one without an end: {dp[i][j]}.
+    return dp[0][-1]
+P table:dp:s:s cell:dp:i:j
+t "bbbab" => 4
+t "cbbd" => 2
+t "a" => 1
+g (W(1,8),)
+b max(k for k in range(1,len(s)+1) for c in it.combinations(s,k) if c==c[::-1])
+
+=== 63 | unique_paths_with_obstacles(grid)
+T Like the robot in "Unique Paths", but 1 is a stone in the way. How many ways are there from the top left to the bottom right?
+I A stone has zero ways. All other cells add the ways from above and from the left.
+K Stone: 0. Else above + left.
+O rows × cols | cols
+def unique_paths_with_obstacles(grid):
+    ways = [0] * len(grid[0])
+    ways[0] = 1  # One way to stand at the start.
+    for row in grid:
+        for c in range(len(row)):
+            if row[c] == 1:  # Is there a stone in column {c}?
+                ways[c] = 0
+            elif c > 0:
+                ways[c] += ways[c - 1]  # From above and from the left: {ways[c]} way(s).
+    return ways[-1]
+t [[0,0,0],[0,1,0],[0,0,0]] => 2
+t [[0,1],[0,0]] => 1
+t [[1]] => 0
+g (G(4,4,[0,0,0,1]),)
+B def brute(g):
+    def go(r, c): return 0 if r == len(g) or c == len(g[0]) or g[r][c] else 1 if r == len(g)-1 and c == len(g[0])-1 else go(r+1, c) + go(r, c+1)
+    return go(0, 0)
+
+=== 44 | is_match(s, p)
+T In the pattern p, "?" is any one letter and "*" is any text (also nothing). Does the pattern fit the whole text s?
+I The star is a rubber band: it can stop now (left) or swallow one more letter (above).
+K *: left or above. ? or same letter: the corner.
+O s × p | s × p
+def is_match(s, p):
+    dp = [[False] * (len(p) + 1) for _ in range(len(s) + 1)]
+    dp[0][0] = True  # An empty pattern fits an empty text.
+    for j in range(1, len(p) + 1):
+        dp[0][j] = dp[0][j - 1] and p[j - 1] == "*"  # Only stars can fit an empty text: {dp[0][j]}.
+    for i in range(1, len(s) + 1):
+        for j in range(1, len(p) + 1):
+            if p[j - 1] == "*":  # Is the sign in the pattern a star?
+                dp[i][j] = dp[i][j - 1] or dp[i - 1][j]  # Stop, or swallow {s[i - 1]}: {dp[i][j]}.
+            elif p[j - 1] in ("?", s[i - 1]):  # Does {p[j - 1]} fit to the letter {s[i - 1]}?
+                dp[i][j] = dp[i - 1][j - 1]  # Take the corner: {dp[i][j]}.
+    return dp[-1][-1]
+P table:dp:s:p cell:dp:i:j hide:s,p
+t "aa", "a" => False
+t "aa", "*" => True
+t "cb", "?a" => False
+a "cab", "c*b"
+g (W(0,5,'ab'), W(0,4,'ab?**'))
+b bool(re.fullmatch(p.replace('?','.').replace('*','.*'),s))
+
+=== 714 | max_profit(prices, fee)
+T Buy and sell a share as often as you like, but every sale costs a fee. What is the biggest profit?
+I Two rooms: "I have a share" and "I have cash". Every day you may change the room, if it is worth it.
+K have = max(have, cash − price). cash = max(cash, have + price − fee).
+O n | 1
+def max_profit(prices, fee):
+    have, cash = -prices[0], 0  # Buy the first share ({have}) or do nothing ({cash}).
+    for p in prices[1:]:
+        cash = max(cash, have + p - fee)  # Sell for {p} minus the fee {fee}? The best cash is {cash}.
+        have = max(have, cash - p)  # Buy for {p}? The best with a share is {have}.
+    return cash
+P bars:prices
+t [1,3,2,8,4,9], 2 => 8
+t [1,3,7,5,10,3], 3 => 6
+t [5], 1
+g (L(1,8,1,9), ri(0,3))
+B def brute(P, f):
+    def go(i, h): return 0 if i == len(P) else max(go(i+1, h), P[i] - f + go(i+1, 0) if h else -P[i] + go(i+1, 1))
+    return go(0, 0)
+
+=== 1277 | count_squares(matrix)
+T How many squares made only of 1s are in the grid? Count all sizes.
+I Every cell asks: how big is the biggest square that has me as its bottom right corner? This number is also the number of squares that end here.
+K Cell 1: 1 + the smallest of above, left and corner. Add everything up.
+O rows × cols | 1
+def count_squares(matrix):
+    total = 0
+    for r in range(len(matrix)):
+        for c in range(len(matrix[0])):
+            if matrix[r][c] and r and c:  # Is there a 1 in row {r}, column {c}, with neighbours above and on the left?
+                matrix[r][c] = 1 + min(matrix[r - 1][c], matrix[r][c - 1], matrix[r - 1][c - 1])  # The biggest square that ends here has the side {matrix[r][c]}.
+            total += matrix[r][c]  # {matrix[r][c]} square(s) end here. Together: {total}.
+    return total
+P cell:matrix:r:c
+t [[0,1,1,1],[1,1,1,1],[0,1,1,1]] => 15
+t [[1,0,1],[1,1,0],[1,1,0]] => 7
+t [[0]] => 0
+a [[0,1,1],[1,1,1]]
+g (G(4,4,[0,1,1]),)
+b sum(all(matrix[r+i][c+j] for i in range(k) for j in range(k)) for r in range(len(matrix)) for c in range(len(matrix[0])) for k in range(1,1+min(len(matrix)-r,len(matrix[0])-c)))
+
+=== 583 | min_distance(a, b)
+T In one step you take one letter out of a or out of b. How many steps until both words are the same?
+I What both words have in common may stay. Everything else must go, from both words.
+K len(a) + len(b) − 2 × the longest common part.
+O a × b | a × b
+def min_distance(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:  # Are the letters {a[i - 1]} and {b[j - 1]} the same?
+                dp[i][j] = dp[i - 1][j - 1] + 1  # Both may stay: {dp[i][j]}.
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])  # The bigger one of up and left: {dp[i][j]}.
+    return len(a) + len(b) - 2 * dp[-1][-1]  # {len(a)} + {len(b)} − 2 × {dp[-1][-1]}.
+P table:dp:a:b cell:dp:i:j hide:a,b
+t "sea", "eat" => 2
+t "leetcode", "etco" => 4
+t "a", "a" => 0
+g (W(0,6), W(0,6))
+B def brute(a, b):
+    if not a or not b: return len(a) + len(b)
+    return brute(a[1:], b[1:]) if a[0] == b[0] else 1 + min(brute(a[1:], b), brute(a, b[1:]))
+
+=== 931 | min_falling_path_sum(matrix)
+T Fall from the top row to the bottom row. From a cell you may go straight down or one to the left or right. What is the smallest sum?
+I Every cell asks the three cells above: "Who of you is the cheapest?"
+K Cell + the smallest of the three above. Answer: the smallest in the last row.
+O n² | 1
+def min_falling_path_sum(matrix):
+    n = len(matrix)
+    for r in range(1, n):
+        for c in range(n):
+            above = matrix[r - 1][max(0, c - 1):c + 2]  # The cells above: {above}.
+            matrix[r][c] += min(above)  # The cheapest way to here costs {matrix[r][c]}.
+    return min(matrix[-1])
+P cell:matrix:r:c
+t [[2,1,3],[6,5,4],[7,8,9]] => 13
+t [[-19,57],[-40,-5]] => -59
+t [[5]] => 5
+g (lambda n: ([[ri(-9,9) for _ in range(n)] for _ in range(n)],))(ri(1,4))
+b min(sum(matrix[r][c] for r,c in enumerate(p)) for p in it.product(range(len(matrix)),repeat=len(matrix)) if all(abs(x-y)<2 for x,y in zip(p,p[1:])))
+
+=== 120 | minimum_total(triangle)
+T Go from the top of the triangle to the bottom. From place i you go to place i or i + 1 in the next row. What is the smallest sum?
+I Start at the bottom: every number takes the cheaper one of the two numbers below it. At the end the top knows the answer.
+K From the bottom up: number + the smaller one of the two below.
+O all numbers | 1
+def minimum_total(triangle):
+    for r in range(len(triangle) - 2, -1, -1):
+        for c in range(r + 1):
+            a, b = triangle[r + 1][c], triangle[r + 1][c + 1]  # Below row {r}, place {c} are {a} and {b}.
+            triangle[r][c] += min(a, b)  # Take the cheaper one: {triangle[r][c]}.
+    return triangle[0][0]
+t [[2],[3,4],[6,5,7],[4,1,8,3]] => 11
+t [[-10]] => -10
+t [[1],[2,3]]
+g (lambda n: ([[ri(-9,9) for _ in range(r+1)] for r in range(n)],))(ri(1,5))
+B def brute(t):
+    def go(r, c): return t[r][c] + (min(go(r+1, c), go(r+1, c+1)) if r + 1 < len(t) else 0)
+    return go(0, 0)
+
+=== 123 | max_profit(prices)
+T Buy and sell a share at most two times (one after the other). What is the biggest profit?
+I Four boxes of money: after the 1st purchase, the 1st sale, the 2nd purchase, the 2nd sale. Every day each box tries to get better.
+K buy1 → sell1 → buy2 → sell2, each from the box before.
+O n | 1
+def max_profit(prices):
+    buy1 = buy2 = float("-inf")
+    sell1 = sell2 = 0
+    for p in prices:
+        buy1 = max(buy1, -p)  # After the first purchase: {buy1}.
+        sell1 = max(sell1, buy1 + p)  # After the first sale: {sell1}.
+        buy2 = max(buy2, sell1 - p)  # After the second purchase: {buy2}.
+        sell2 = max(sell2, buy2 + p)  # After the second sale: {sell2}.
+    return sell2
+P bars:prices
+t [3,3,5,0,0,3,1,4] => 6
+t [1,2,3,4,5] => 4
+t [7,6,4,3,1] => 0
+a [3,5,0,3,1,4]
+g (L(1,8,0,9),)
+B def brute(P):
+    def go(i, h, k): return 0 if i == len(P) else max(go(i+1, h, k), P[i] + go(i+1, 0, k) if h else (-P[i] + go(i+1, 1, k-1) if k else -99))
+    return go(0, 0, 2)
+
+=== 1312 | min_insertions(s)
+T Put in as few letters as possible so that the text reads the same from both sides. How many?
+I The letters that already have a partner may stay. Every other letter needs a new twin.
+K Length − the longest part that already reads the same from both sides.
+O n² | n²
+def min_insertions(s):
+    n = len(s)
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 2, -1, -1):
+        for j in range(i + 1, n):
+            if s[i] == s[j]:  # From place {i} to {j}: are the ends {s[i]} and {s[j]} the same?
+                dp[i][j] = dp[i + 1][j - 1]  # They are partners. Only the inside counts: {dp[i][j]}.
+            else:
+                dp[i][j] = 1 + min(dp[i + 1][j], dp[i][j - 1])  # One end needs a twin: {dp[i][j]}.
+    return dp[0][-1]
+P table:dp:s:s cell:dp:i:j
+t "zzazz" => 0
+t "mbadm" => 2
+t "leetcode" => 5
+a "mbadm"
+g (W(1,8),)
+b len(s)-max(k for k in range(1,len(s)+1) for c in it.combinations(s,k) if c==c[::-1])
+
+=== 1092 | shortest_common_supersequence(a, b)
+T Find the shortest text that contains a and b (the letters of each word in their order, with others in between).
+I Write two shopping lists as one: things on both lists are written only once.
+K LCS table, then walk back: same letter once, else take the letter of the bigger side.
+O a × b | a × b
+def shortest_common_supersequence(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:  # Are the letters {a[i - 1]} and {b[j - 1]} the same?
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    i, j = len(a), len(b)  # The table is ready. Now walk back from the last corner.
+    out = ""
+    while i and j:  # Are letters left in both words?
+        if a[i - 1] == b[j - 1]:  # Is it the same letter ({a[i - 1]} and {b[j - 1]})?
+            i, j = i - 1, j - 1
+            out = a[i] + out  # Write {a[i]} only once: {out}.
+        elif dp[i - 1][j] >= dp[i][j - 1]:  # Is up at least as good as left?
+            i -= 1
+            out = a[i] + out  # Write {a[i]} from a: {out}.
+        else:
+            j -= 1
+            out = b[j] + out  # Write {b[j]} from b: {out}.
+    return a[:i] + b[:j] + out  # Put the rest in front.
+P table:dp:a:b cell:dp:i:j hide:a,b
+t "abac", "cab" => "cabac"
+t "aaaaaaaa", "aaaaaaaa" => "aaaaaaaa"
+t "a", "b"
+a "abc", "ac"
+V def valid(args, got, want):
+    def sub(x): i = iter(got); return all(c in i for c in x)
+    return len(got) == len(want) and sub(args[0]) and sub(args[1])
+g (W(1,4,'ab'), W(1,4,'ab'))
+B def brute(a, b):
+    def sub(x, s): i = iter(s); return all(c in i for c in x)
+    for n in range(max(len(a), len(b)), len(a) + len(b) + 1):
+        for p in it.product('ab', repeat=n):
+            if sub(a, p) and sub(b, p): return ''.join(p)
+
+=== 97 | is_interleave(a, b, c)
+T Can you mix a and b to get c? The letters of a and the letters of b must each keep their order.
+I Shuffle two packs of cards together: at every moment the next card comes from the left pack or from the right one.
+K dp[i][j]: i letters of a and j letters of b make the first i + j letters of c.
+O a × b | a × b
+def is_interleave(a, b, c):
+    if len(a) + len(b) != len(c):  # Do the lengths not fit?
+        return False
+    dp = [[False] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) + 1):
+        for j in range(len(b) + 1):
+            if i == j == 0:  # Are we at the start, with nothing taken?
+                dp[i][j] = True
+            else:
+                from_a = i > 0 and dp[i - 1][j] and a[i - 1] == c[i + j - 1]
+                from_b = j > 0 and dp[i][j - 1] and b[j - 1] == c[i + j - 1]
+                dp[i][j] = from_a or from_b  # The next letter must be {c[i + j - 1]}. From a: {from_a}, from b: {from_b}.
+    return dp[-1][-1]
+P table:dp:a:b cell:dp:i:j hide:a,b
+t "aabcc", "dbbca", "aadbbcbcac" => True
+t "aabcc", "dbbca", "aadbbbaccc" => False
+t "", "", "" => True
+a "ab", "cb", "acbb"
+g (lambda a,b: (a,b,(lambda p: ''.join(p))([ (lambda s: s.pop(0) if s else '')(x) for x in (lambda A,B: [pick([A,B]) for _ in range(20)])(list(a),list(b))]) if R.random()<.6 else W(len(a)+len(b),len(a)+len(b),'ab')))(W(0,4,'ab'),W(0,4,'ab'))
+B def brute(a, b, c):
+    if not c: return not a and not b
+    return bool((a and a[0] == c[0] and brute(a[1:], b, c[1:])) or (b and b[0] == c[0] and brute(a, b[1:], c[1:])))
+
+=== 329 | longest_increasing_path(matrix)
+T Walk from cell to cell (up, down, left, right), always to a bigger number. How long is the longest way?
+I Every cell asks its bigger neighbours: "How far can you still go?" Each cell writes its answer down, so nobody asks twice.
+K DFS + notebook. No "seen" needed, because the way only goes up.
+O rows × cols | rows × cols
+def longest_increasing_path(matrix):
+    rows, cols = len(matrix), len(matrix[0])
+    memo = {}
+    def far(r, c):
+        if (r, c) in memo:  # Did row {r}, column {c} already write down its answer?
+            return memo[(r, c)]
+        best = 1
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < rows and 0 <= x < cols and matrix[y][x] > matrix[r][c]:  # Is row {y}, column {x} bigger than {matrix[r][c]}?
+                best = max(best, 1 + far(y, x))
+        memo[(r, c)] = best  # From {matrix[r][c]} the longest way has {best} cell(s).
+        return best
+    return max(far(r, c) for r in range(rows) for c in range(cols))
+P cell:matrix:r:c cell:matrix:y:x mark:memo hide:memo
+t [[9,9,4],[6,6,8],[2,1,1]] => 4
+t [[3,4,5],[3,2,6],[2,2,1]] => 4
+t [[1]] => 1
+a [[9,4],[6,8]]
+g (G(3,4,[1,2,3,4,5,6]),)
+B def brute(m):
+    L = [(r, c) for r in range(len(m)) for c in range(len(m[0]))]; k = 0
+    while L: k += 1; L = list({(y, x) for r, c in L for y, x in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)) if 0<=y<len(m) and 0<=x<len(m[0]) and m[y][x] > m[r][c]})
+    return k
+
+=== 10 | is_match(s, p)
+T In the pattern p, "." is any one letter and "x*" means "x as often as you like, also zero times". Does the pattern fit the whole text s?
+I "a*" is a box of a-stamps: use none (two places to the left), or use one more (the cell above).
+K Star: two left, or above if the letter fits. Else the corner.
+O s × p | s × p
+def is_match(s, p):
+    dp = [[False] * (len(p) + 1) for _ in range(len(s) + 1)]
+    dp[0][0] = True  # An empty pattern fits an empty text.
+    for i in range(len(s) + 1):
+        for j in range(1, len(p) + 1):
+            if p[j - 1] == "*":  # Is the sign in the pattern a star?
+                dp[i][j] = dp[i][j - 2] or (i > 0 and p[j - 2] in (".", s[i - 1]) and dp[i - 1][j])  # Use {p[j - 2]} zero times, or once more: {dp[i][j]}.
+            elif i > 0 and p[j - 1] in (".", s[i - 1]):  # Is there a letter, and does {p[j - 1]} fit to it?
+                dp[i][j] = dp[i - 1][j - 1]  # Take the corner: {dp[i][j]}.
+    return dp[-1][-1]
+P table:dp:s:p cell:dp:i:j hide:s,p
+t "aa", "a" => False
+t "aa", "a*" => True
+t "ab", ".*" => True
+a "aab", "c*a*b"
+g (W(0,5,'ab'), ''.join(pick("ab.")+pick(["","*"]) for _ in range(ri(0,4))))
+b bool(re.fullmatch(p,s))
+
+=== 221 | maximal_square(matrix)
+T Find the biggest square that has only "1". Give back its area.
+I Every cell asks: how big is the biggest square with me as its bottom right corner? It can only be one bigger than the smallest of its three neighbours.
+K "1": 1 + the smallest of above, left, corner. Answer: side × side.
+O rows × cols | rows × cols
+def maximal_square(matrix):
+    rows, cols = len(matrix), len(matrix[0])
+    dp = [[0] * (cols + 1) for _ in range(rows + 1)]  # A table with an empty first row and column.
+    best = 0
+    for r in range(rows):
+        for c in range(cols):
+            if matrix[r][c] == "1":  # Is there a 1 in row {r}, column {c}?
+                dp[r + 1][c + 1] = 1 + min(dp[r][c + 1], dp[r + 1][c], dp[r][c])  # The biggest square that ends here has the side {dp[r + 1][c + 1]}.
+                best = max(best, dp[r + 1][c + 1])
+    return best * best  # The biggest side is {best}.
+P cell:matrix:r:c
+t [["1","0","1","0","0"],["1","0","1","1","1"],["1","1","1","1","1"],["1","0","0","1","0"]] => 4
+t [["0","1"],["1","0"]] => 1
+t [["0"]] => 0
+a [["1","1","0"],["1","1","1"]]
+g (G(4,4,"011"),)
+b max([k*k for r in range(len(matrix)) for c in range(len(matrix[0])) for k in range(1,1+min(len(matrix)-r,len(matrix[0])-c)) if all(matrix[r+i][c+j]=="1" for i in range(k) for j in range(k))],default=0)
+
+=== 64 | min_path_sum(grid)
+T Go from the top left to the bottom right, only right or down. What is the smallest sum of the cells on the way?
+I A road with tolls: every cell takes the cheaper one of its two ways in, from above or from the left.
+K Cell + min(above, left).
+O rows × cols | 1
+def min_path_sum(grid):
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            ways = []
+            if r > 0:
+                ways.append(grid[r - 1][c])
+            if c > 0:
+                ways.append(grid[r][c - 1])
+            if ways:  # Can we come from above or from the left ({ways})?
+                grid[r][c] += min(ways)  # The cheapest way to here costs {grid[r][c]}.
+    return grid[-1][-1]
+P cell:grid:r:c hide:ways
+t [[1,3,1],[1,5,1],[4,2,1]] => 7
+t [[1,2,3],[4,5,6]] => 12
+t [[5]] => 5
+a [[1,3,1],[1,5,1]]
+g (G(4,4,[0,1,2,3,5,9]),)
+B def brute(g):
+    def go(r, c): return 10**9 if r == len(g) or c == len(g[0]) else g[r][c] + (0 if r == len(g)-1 and c == len(g[0])-1 else min(go(r+1, c), go(r, c+1)))
+    return go(0, 0)
+
+=== 188 | max_profit(k, prices)
+T Buy and sell a share at most k times (one after the other). What is the biggest profit?
+I Like "at most two times", but now with k pairs of boxes in a row. The money wanders from box to box.
+K buy[i] comes from sell[i − 1]. sell[i] comes from buy[i].
+O n × k | k
+def max_profit(k, prices):
+    buy = [float("-inf")] * (k + 1)
+    sell = [0] * (k + 1)
+    for p in prices:
+        for i in range(1, k + 1):
+            buy[i] = max(buy[i], sell[i - 1] - p)  # Price {p}. After purchase number {i}: {buy[i]}.
+            sell[i] = max(sell[i], buy[i] + p)  # After sale number {i}: {sell[i]}.
+    return sell[k]
+t 2, [2,4,1] => 2
+t 2, [3,2,6,5,0,3] => 7
+t 1, [5] => 0
+a 2, [3,2,6,0,3]
+g (ri(1,3), L(1,7,0,9))
+B def brute(k, P):
+    def go(i, h, k): return 0 if i == len(P) else max(go(i+1, h, k), P[i] + go(i+1, 0, k) if h else (-P[i] + go(i+1, 1, k-1) if k else -99))
+    return go(0, 0, k)
+
+=== 1463 | cherry_pickup(grid)
+T Two robots start in the first row, one on the left, one on the right. Both go down row by row (straight, or one to the left or right) and pick all cherries. In one cell only one robot gets them. How many cherries at most?
+I Let both walk at the same time. Then one state is only "robot 1 in column a, robot 2 in column b".
+K Key = (a, b) for each row. 3 × 3 moves.
+O rows × cols² × 9 | cols²
+def cherry_pickup(grid):
+    cols = len(grid[0])
+    best = {(0, cols - 1): grid[0][0] + grid[0][-1]}  # The start: {best}.
+    for row in grid[1:]:
+        new = {}
+        for (a, b), got in best.items():
+            for x in range(max(0, a - 1), min(cols, a + 2)):
+                for y in range(max(0, b - 1), min(cols, b + 2)):
+                    here = row[x] if x == y else row[x] + row[y]
+                    new[(x, y)] = max(new.get((x, y), 0), got + here)
+        best = new  # The best for every pair of columns: {best}.
+    return max(best.values())
+t [[3,1,1],[2,5,1],[1,5,5],[2,1,1]] => 24
+t [[1,0,0,0,0,0,1],[2,0,0,0,0,3,0],[2,0,9,0,0,0,0],[0,3,0,5,4,0,0],[1,0,2,3,0,0,6]] => 28
+t [[1,1],[1,1]] => 4
+a [[3,1,1],[2,5,1]]
+g (lambda c: ([[ri(0,9) for _ in range(c)] for _ in range(ri(2,4))],))(ri(2,4))
+B def brute(g):
+    C = len(g[0])
+    def ways(s):
+        L = [[s]]
+        for _ in g[1:]: L = [p + [x] for p in L for x in range(p[-1]-1, p[-1]+2) if 0 <= x < C]
+        return L
+    return max(sum(g[r][a] + (g[r][b] if a != b else 0) for r, (a, b) in enumerate(zip(p, q))) for p in ways(0) for q in ways(C-1))
+
+=== 727 | min_window(s, t)
+T Find the shortest part of s (letters next to each other) that contains the letters of t in the right order. None: "". With a tie, the first one.
+I Walk forward until all letters of t are found. Then walk back from there to get the latest possible start.
+K Forward to the end, backward to the start, then go on behind the start.
+O s × t | 1
+def min_window(s, t):
+    best = ""
+    i = j = 0
+    while i < len(s):  # Is a letter left in s?
+        if s[i] == t[j]:  # Is {s[i]} the letter {t[j]} that we need next?
+            j += 1
+        i += 1
+        if j == len(t):  # Did we find all letters?
+            end = i
+            while j > 0:  # Walk back. Are letters of t left?
+                i -= 1
+                if s[i] == t[j - 1]:  # Is {s[i]} the letter {t[j - 1]}?
+                    j -= 1
+            if not best or end - i < len(best):  # Is {s[i:end]} shorter than the best one?
+                best = s[i:end]
+            i += 1  # Go on behind this start.
+    return best
+t "abcdebdde", "bde" => "bcde"
+t "jmeqksfrsdcmsiwvaovztaqenprpvnbstl", "u" => ""
+t "a", "a"
+a "abcdbde", "bde"
+g (W(1,8,'ab'), W(1,3,'ab'))
+B def brute(s, t):
+    def sub(x): i = iter(x); return all(c in i for c in t)
+    return min((s[i:j] for i in range(len(s)) for j in range(i+1, len(s)+1) if sub(s[i:j])), key=len, default="")
+
+=== 416 | can_partition(nums)
+T Can you split the numbers into two groups with the same sum?
+I Put the weights on one side of a scale: can you reach exactly half of everything? Collect all sums that are possible.
+K Half = sum ÷ 2. Set of all sums you can reach.
+O n × sum | sum
+def can_partition(nums):
+    half, rest = divmod(sum(nums), 2)  # Each group needs the sum {half} (rest {rest}).
+    if rest:  # Is there a rest?
+        return False
+    sums = {0}
+    for x in nums:
+        sums |= {s + x for s in sums if s + x <= half}  # With {x} we can also reach: {sorted(sums)}.
+        if half in sums:  # Did we reach {half}?
+            return True
+    return False
+t [1,5,11,5] => True
+t [1,2,3,5] => False
+t [2,2] => True
+g (L(1,7,1,9),)
+b any(sum(c)*2==sum(nums) for k in range(len(nums)+1) for c in it.combinations(nums,k))
+
+=== 518 | change(amount, coins)
+T In how many ways can you pay the amount? You have as many of each coin as you like. The order does not count.
+I Open one box of coins after the other. Every new box adds new ways to the old ones.
+K Loop over the COINS outside, over the sums inside.
+O amount × coins | amount
+def change(amount, coins):
+    ways = [1] + [0] * amount  # To pay 0 there is one way: no coin.
+    for c in coins:
+        for a in range(c, amount + 1):
+            ways[a] += ways[a - c]  # Coin {c}: to pay {a} there are {ways[a]} way(s) now.
+    return ways[amount]
+t 5, [1,2,5] => 4
+t 3, [2] => 0
+t 0, [7] => 1
+g (ri(0,14), U(1,3,1,6))
+B def brute(a, C):
+    if a == 0: return 1
+    if not C: return 0
+    return sum(brute(a - k*C[0], C[1:]) for k in range(a // C[0] + 1))
+
+=== 494 | find_target_sum_ways(nums, target)
+T Put + or − in front of every number. In how many ways is the result target?
+I At every number the road splits: plus or minus. Write down how many people arrive at every sum.
+K Dictionary sum → ways. New dictionary for every number.
+O n × different sums | different sums
+def find_target_sum_ways(nums, target):
+    ways = {0: 1}  # Before the first number: the sum 0, one way.
+    for x in nums:
+        new = {}
+        for s, w in ways.items():
+            new[s + x] = new.get(s + x, 0) + w
+            new[s - x] = new.get(s - x, 0) + w
+        ways = new  # After +{x} and −{x}: {ways}.
+    return ways.get(target, 0)
+t [1,1,1,1,1], 3 => 5
+t [1], 1 => 1
+t [1], 2 => 0
+a [1,2,1], 2
+g (L(1,7,0,5), ri(-8,8))
+b sum(sum(a*b for a,b in zip(nums,p))==target for p in it.product([1,-1],repeat=len(nums)))
+
+=== 1049 | last_stone_weight_ii(stones)
+T Smash any two stones: the difference stays. What is the smallest weight that can be left at the end?
+I In the end every stone has a + or a − in front. So split the stones into two groups that are almost equally heavy.
+K All sums you can reach up to half. Answer: total − 2 × the best sum.
+O n × sum | sum
+def last_stone_weight_ii(stones):
+    total = sum(stones)  # All stones together weigh {total}.
+    sums = {0}
+    for x in stones:
+        sums |= {s + x for s in sums if s + x <= total // 2}  # With {x} we can reach: {sorted(sums)}.
+    return total - 2 * max(sums)  # {total} − 2 × {max(sums)}.
+t [2,7,4,1,8,1] => 1
+t [31,26,33,21,40] => 5
+t [3] => 3
+g (L(1,7,1,9),)
+b min(abs(sum(stones)-2*sum(c)) for k in range(len(stones)+1) for c in it.combinations(stones,k))
+
+=== 312 | max_coins(nums)
+T Burst all balloons. Bursting one gives left × this × right (the neighbours that are still there; outside counts as 1). What is the most you can get?
+I Do not ask which balloon bursts first, ask which one bursts LAST in a part. Then its neighbours are surely the two borders.
+K dp[l][r] = best over k: dp[l][k] + a[l]·a[k]·a[r] + dp[k][r].
+O n³ | n²
+def max_coins(nums):
+    a = [1] + nums + [1]  # Put a 1 on both ends: {a}.
+    n = len(a)
+    dp = [[0] * n for _ in range(n)]
+    for l in range(n - 3, -1, -1):
+        for r in range(l + 2, n):
+            for k in range(l + 1, r):
+                coins = dp[l][k] + a[l] * a[k] * a[r] + dp[k][r]  # Between {l} and {r}, balloon {a[k]} bursts last: {coins}.
+                dp[l][r] = max(dp[l][r], coins)
+    return dp[0][-1]
+P cell:dp:l:r
+t [3,1,5,8] => 167
+t [1,5] => 10
+t [7] => 7
+a [3,1,5]
+g (L(1,6,0,9),)
+B def brute(a): return max([(a[i-1] if i else 1) * a[i] * (a[i+1] if i+1 < len(a) else 1) + brute(a[:i] + a[i+1:]) for i in range(len(a))], default=0)
+
+=== 1547 | min_cost_to_cut(n, cuts)
+T A stick of length n must be cut at the given places. Every cut costs the length of the piece you cut. In which order is it cheapest? Give back the cost.
+I Ask for each piece: which cut comes first here? It costs the whole piece, and then two smaller puzzles are left.
+K dp[l][r] = length + best over k: dp[l][k] + dp[k][r].
+O cuts³ | cuts²
+def min_cost_to_cut(n, cuts):
+    c = [0] + sorted(cuts) + [n]  # All borders in order: {c}.
+    m = len(c)
+    dp = [[0] * m for _ in range(m)]
+    for l in range(m - 3, -1, -1):
+        for r in range(l + 2, m):
+            best = min(dp[l][k] + dp[k][r] for k in range(l + 1, r))  # The cheapest way to cut the two parts: {best}.
+            dp[l][r] = best + c[r] - c[l]  # The piece from {c[l]} to {c[r]}: {best} + {c[r] - c[l]} = {dp[l][r]}.
+    return dp[0][-1]
+P cell:dp:l:r
+t 7, [1,3,4,5] => 16
+t 9, [5,6,1,4,2] => 22
+t 4, [2] => 4
+g (lambda n: (n, U(1,5,1,n-1)))(ri(2,12))
+B def brute(n, cuts):
+    b = 10**9
+    for p in it.permutations(cuts):
+        B = [0, n]; s = 0
+        for x in p: i = bisect.bisect(B, x); s += B[i] - B[i-1]; B.insert(i, x)
+        b = min(b, s)
+    return b
+
+=== 132 | min_cut(s)
+T Cut the text so that every piece reads the same from both sides. How many cuts do you need at least?
+I For every place: which last piece reads the same from both sides? One cut before it, plus the best for everything in front.
+K cuts[end] = 1 + the best cuts[start], if s[start:end] is a mirror word.
+O n² pieces | n
+def min_cut(s):
+    cuts = [-1] + [0] * len(s)  # Before the text: −1, so the first piece costs no cut.
+    for end in range(1, len(s) + 1):
+        cuts[end] = end - 1  # At worst, cut after every letter: {end - 1}.
+        for start in range(end):
+            piece = s[start:end]
+            if piece == piece[::-1]:  # Does {piece} read the same from both sides?
+                cuts[end] = min(cuts[end], cuts[start] + 1)  # Up to place {end} we need {cuts[end]} cut(s).
+    return cuts[-1]
+P ptr:s:start
+t "aab" => 1
+t "a" => 0
+t "ab" => 1
+a "aaba"
+g (W(1,8,'ab'),)
+B def brute(s):
+    if s == s[::-1]: return 0
+    return min(1 + brute(s[i:]) for i in range(1, len(s)) if s[:i] == s[:i][::-1])
+
+=== 1039 | min_score_triangulation(values)
+T A shape with n corners is cut into triangles. Each triangle costs the product of its three corners. What is the lowest total cost?
+I Every side of the shape belongs to exactly one triangle. Choose its third corner, and two smaller shapes are left.
+K dp[l][r] = best over k: dp[l][k] + v[l]·v[k]·v[r] + dp[k][r].
+O n³ | n²
+def min_score_triangulation(values):
+    n = len(values)
+    dp = [[0] * n for _ in range(n)]
+    for l in range(n - 3, -1, -1):
+        for r in range(l + 2, n):
+            dp[l][r] = float("inf")
+            for k in range(l + 1, r):
+                cost = dp[l][k] + values[l] * values[k] * values[r] + dp[k][r]  # Triangle with the corners {l}, {k}, {r}: {cost} in total.
+                dp[l][r] = min(dp[l][r], cost)
+    return dp[0][-1]
+P cell:dp:l:r
+t [1,2,3] => 6
+t [3,7,4,5] => 144
+t [1,3,1,4,1,5] => 13
+a [3,7,4,5]
+g (L(3,6,1,9),)
+B def brute(v):
+    if len(v) < 3: return 0
+    return min(brute(v[:k+1]) + v[0]*v[k]*v[-1] + brute(v[k:]) for k in range(1, len(v)-1))
+
+=== 87 | is_scramble(a, b)
+T Cut a word into two parts and swap them or not. Do the same with each part, as often as you like. Can a become b?
+I A mobile with two arms at every joint: turn some joints around. Does it look like b now?
+K Try every cut: both parts stay, or both parts are swapped. Write answers down.
+O n⁴ | n³
+def is_scramble(a, b):
+    memo = {}
+    def same(x, y):
+        if x == y:  # Are {x} and {y} already the same?
+            return True
+        if sorted(x) != sorted(y):  # Do {x} and {y} have different letters?
+            return False
+        if (x, y) not in memo:  # Is this pair new?
+            n = len(x)
+            memo[(x, y)] = any(
+                same(x[:k], y[:k]) and same(x[k:], y[k:]) or same(x[:k], y[n - k:]) and same(x[k:], y[:n - k])
+                for k in range(1, n)
+            )
+        return memo[(x, y)]  # Can {x} become {y}? {memo[(x, y)]}.
+    return same(a, b)
+P hide:memo
+t "great", "rgeat" => True
+t "abcde", "caebd" => False
+t "a", "a" => True
+a "abc", "cab"
+g (lambda a: (a, ''.join(R.sample(a,len(a)))))(W(1,6,'abcd'))
+B def brute(a, b):
+    M = {}
+    def S(x):
+        if x not in M: M[x] = {x} | {p + q for k in range(1, len(x)) for l in S(x[:k]) for r in S(x[k:]) for p, q in ((l, r), (r, l))}
+        return M[x]
+    return b in S(a)

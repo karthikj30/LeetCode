@@ -1,6 +1,6 @@
 // Everything the learner did is kept on this device only (localStorage). Nothing is sent anywhere.
 const KEY = 'dsa-step-by-step';
-const empty = () => ({ v: 1, days: {}, steps: {}, topics: {}, solved: {}, cards: {}, quiz: {}, code: {}, seen: {}, use: [], theme: '', size: 1, last: null });
+const empty = () => ({ v: 1, days: {}, steps: {}, topics: {}, solved: {}, cards: {}, quiz: {}, code: {}, seen: {}, help: {}, notes: {}, use: [], theme: '', size: 1, last: null });
 let s = empty(), ok = true;
 try { s = { ...s, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { ok = false; }
 export const S = s;

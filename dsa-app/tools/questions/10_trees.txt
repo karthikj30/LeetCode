@@ -1,0 +1,1273 @@
+=== 100 | is_same_tree(p, q) | a=tree,tree
+T Do both trees look exactly the same, with the same values?
+I Two people walk through two houses and call out every room: "kitchen!" "kitchen!" As soon as one says something else, the houses differ.
+K Both empty: same. One empty: not. Else value, left, right.
+O n | height
+def is_same_tree(p, q):
+    if not p and not q:  # Are both empty here?
+        return True
+    if not p or not q or p.val != q.val:  # Is only one empty, or are the values different?
+        return False
+    return is_same_tree(p.left, q.left) and is_same_tree(p.right, q.right)  # Are both sides the same? {_}.
+t [1,2,3], [1,2,3] => True
+t [1,2], [1,None,2] => False
+t [], []
+g (lambda a: (a, pick([a, TR(5,0,2)])))(TR(5,0,2))
+B def brute(p, q): return p == q
+
+=== 105 | build_tree(preorder, inorder) | r=tree
+T Build the tree from two lists. preorder: node, left, right. inorder: left, node, right. All values are different.
+I The first name in preorder is the boss. In inorder, everybody left of the boss belongs to the left team, the rest to the right team.
+K First of preorder = root. Its place in inorder cuts left and right.
+O n² | n
+def build_tree(preorder, inorder):
+    if not preorder:  # Is nobody left?
+        return None
+    root = TreeNode(preorder[0])  # The boss is {preorder[0]}.
+    k = inorder.index(preorder[0])  # {k} node(s) belong to the left side.
+    root.left = build_tree(preorder[1:k + 1], inorder[:k])  # The left side of {root} is ready.
+    root.right = build_tree(preorder[k + 1:], inorder[k + 1:])  # The right side of {root} is ready.
+    return root
+t [3,9,20,15,7], [9,3,15,20,7] => [3,9,20,None,None,15,7]
+t [-1], [-1] => [-1]
+t [1,2], [2,1]
+B def brute(pre, ino):
+    if not pre: return []
+    for a in TREES(len(pre), pre):
+        if order(a, 0) == pre and order(a, 1) == ino: return a
+def order(a, k):
+    o = []
+    def go(n):
+        if n:
+            if k == 0: o.append(n.val)
+            go(n.left)
+            if k == 1: o.append(n.val)
+            go(n.right)
+            if k == 2: o.append(n.val)
+    go(tree(a)); return o
+def TREES(n, v):
+    def mk(lo, hi):
+        if lo >= hi: return [None]
+        return [(v[lo], l, r) for m in range(lo, hi) for l in mk(lo+1, m+1) for r in mk(m+1, hi)]
+    def lev(t):
+        o = []; L = [t]
+        while L:
+            x = L.pop(0)
+            if x is None: o.append(None); continue
+            o.append(x[0]); L += [x[1], x[2]]
+        while o and o[-1] is None: o.pop()
+        return o
+    return [lev(t) for t in mk(0, n)]
+g (lambda a: ([x for x in (lambda o: o)((lambda f: f(f, tree(a), 0))(lambda f,n,k: [n.val]+f(f,n.left,k)+f(f,n.right,k) if n else []))], (lambda f: f(f, tree(a)))(lambda f,n: f(f,n.left)+[n.val]+f(f,n.right) if n else [])))(TR(6,0,20,uniq=True,empty=False))
+
+=== 124 | max_path_sum(root) | a=tree
+T A path goes from node to node along the lines and uses each node once. Which path has the biggest sum?
+I Every node asks its children: "How much can you give me?" A negative offer is refused. At the node, both offers can meet.
+K Answer here: left + node + right. To the parent: node + the better side.
+O n | height
+def max_path_sum(root):
+    best = float("-inf")
+    def give(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = max(0, give(node.left))  # The left side of {node} gives {left}.
+        right = max(0, give(node.right))  # The right side of {node} gives {right}.
+        best = max(best, left + node.val + right)  # A path over {node}: {left} + {node.val} + {right} = {left + node.val + right}. Best: {best}.
+        return node.val + max(left, right)  # To the parent, {node} gives {_}.
+    give(root)
+    return best
+t [1,2,3] => 6
+t [-10,9,20,None,None,15,7] => 42
+t [-3] => -3
+g (TR(7,-9,9,empty=False),)
+B def brute(a):
+    N = {}; E = {}
+    def go(n, k):
+        N[k] = n.val
+        for c, j in ((n.left, 2*k), (n.right, 2*k+1)):
+            if c: E.setdefault(k, []).append(j); E.setdefault(j, []).append(k); go(c, j)
+    go(tree(a), 1); best = -10**9
+    def walk(k, seen, s):
+        nonlocal best
+        best = max(best, s)
+        for j in E.get(k, []):
+            if j not in seen: walk(j, seen | {j}, s + N[j])
+    for k in N: walk(k, {k}, N[k])
+    return best
+
+=== 297 | round_trip(root) | a=tree r=tree
+T Turn a tree into one text (serialize), then build the same tree from the text again (deserialize). Your function gets the tree and gives back the tree that was built from the text.
+I Furniture in a flat box: write down every part in order, and also the empty places ("#"). Then anybody can build it again.
+K Preorder with "#" for nothing. Read it in the same order.
+O n | n
+def round_trip(root):
+    text = serialize(root)  # The tree as text: {text}.
+    return deserialize(iter(text.split(",")))  # The new tree is ready.
+
+def serialize(node):
+    if not node:
+        return "#"  # Nothing here: write #.
+    return str(node.val) + "," + serialize(node.left) + "," + serialize(node.right)  # {node} with both sides: {_}.
+
+def deserialize(words):
+    w = next(words)  # The next word is {w}.
+    if w == "#":  # Is it an empty place?
+        return None
+    node = TreeNode(int(w))  # Build node {w}.
+    node.left = deserialize(words)
+    node.right = deserialize(words)
+    return node  # {node} and both sides are ready.
+t [1,2,3,None,None,4,5] => [1,2,3,None,None,4,5]
+t [] => []
+t [1,None,2]
+a [1,2,3]
+g (TR(7),)
+b root
+
+=== 226 | invert_tree(root) | a=tree r=tree
+T Mirror the tree: left and right change places at every node.
+I A mobile over a baby's bed: turn every crossbar around, and the whole thing is a mirror image.
+K Swap the two children, then do the same with both.
+O n | height
+def invert_tree(root):
+    if not root:
+        return None
+    root.left, root.right = root.right, root.left  # Swap the two sides of {root}.
+    invert_tree(root.left)
+    invert_tree(root.right)
+    return root
+t [4,2,7,1,3,6,9] => [4,7,2,9,6,3,1]
+t [2,1,3] => [2,3,1]
+t [] => []
+g (TR(7),)
+B def brute(a):
+    def go(n): return (n.val, go(n.right), go(n.left)) if n else None
+    t = go(tree(a)); o = []; L = [t]
+    while L:
+        x = L.pop(0)
+        if x is None: o.append(None); continue
+        o.append(x[0]); L += [x[1], x[2]]
+    while o and o[-1] is None: o.pop()
+    return o
+
+=== 543 | diameter_of_binary_tree(root) | a=tree
+T What is the longest way between two nodes? Count the lines, not the nodes.
+I At every node, the longest way that bends here is: depth on the left + depth on the right.
+K Return the depth, but remember left + right on the way.
+O n | height
+def diameter_of_binary_tree(root):
+    best = 0
+    def depth(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = depth(node.left)  # The left side of {node} is {left} deep.
+        right = depth(node.right)  # The right side of {node} is {right} deep.
+        best = max(best, left + right)  # The way that bends at {node} has {left} + {right} lines. Best: {best}.
+        return 1 + max(left, right)
+    depth(root)
+    return best
+t [1,2,3,4,5] => 3
+t [1,2] => 1
+t [1]
+g (TR(8,empty=False),)
+B def brute(a):
+    E = {}; N = []
+    def go(n, k):
+        N.append(k)
+        for c, j in ((n.left, 2*k), (n.right, 2*k+1)):
+            if c: E.setdefault(k, []).append(j); E.setdefault(j, []).append(k); go(c, j)
+    go(tree(a), 1); b = 0
+    for s in N:
+        d = {s: 0}; L = [s]
+        for x in L:
+            for y in E.get(x, []):
+                if y not in d: d[y] = d[x] + 1; L.append(y)
+        b = max(b, max(d.values()))
+    return b
+
+=== 199 | right_side_view(root) | a=tree
+T You stand on the right side of the tree. Which values do you see, from top to bottom?
+I Rows of people, seen from the right: you only see the last person of each row.
+K Level by level. Keep the last one of each level.
+O n | n
+from collections import deque
+def right_side_view(root):
+    if not root:
+        return []
+    out = []
+    line = deque([root])
+    while line:  # Is there one more level?
+        for _ in range(len(line)):
+            node = line.popleft()  # Take {node} out of the line.
+            if node.left:
+                line.append(node.left)
+            if node.right:
+                line.append(node.right)
+        out.append(node.val)  # {node} was the last one of this level.
+    return out
+t [1,2,3,None,5,None,4] => [1,3,4]
+t [1,None,3] => [1,3]
+t [] => []
+g (TR(8),)
+B def brute(a):
+    d = {}
+    def go(n, k):
+        if n: d[k] = n.val; go(n.left, k+1); go(n.right, k+1)
+    go(tree(a), 0); return [d[k] for k in sorted(d)]
+
+=== 572 | is_subtree(root, sub) | a=tree,tree
+T Is the small tree sub somewhere inside the big tree, with everything below it?
+I Hold a stencil at every node of the big tree and check if it fits exactly.
+K At every node: same tree? Else try left and right.
+O n × m | height
+def is_subtree(root, sub):
+    if not root:
+        return False
+    if same(root, sub):  # Does it fit at {root}?
+        return True
+    return is_subtree(root.left, sub) or is_subtree(root.right, sub)  # Is it in one of the sides? {_}.
+
+def same(a, b):
+    if not a and not b:
+        return True
+    if not a or not b or a.val != b.val:  # Is only one empty, or are the values different?
+        return False
+    return same(a.left, b.left) and same(a.right, b.right)
+t [3,4,5,1,2], [4,1,2] => True
+t [3,4,5,1,2,None,None,None,None,0], [4,1,2] => False
+t [1,1], [1]
+a [3,4,5], [4]
+g (TR(7,0,2,empty=False), TR(3,0,2,empty=False))
+B def brute(a, b):
+    def s(n): return f'({n.val}{s(n.left)}{s(n.right)})' if n else '-'
+    return s(tree(b)) in s(tree(a))
+
+=== 94 | inorder_traversal(root) | a=tree
+T Visit the nodes in the order: left side, node, right side. Give back the values.
+I Read a family book: first everything about the left child, then the person, then the right child.
+K Left, NODE, right. In a search tree this gives the sorted order.
+O n | height
+def inorder_traversal(root):
+    out = []
+    def visit(node):
+        if not node:
+            return
+        visit(node.left)
+        out.append(node.val)  # The left side is finished. Write {node.val}.
+        visit(node.right)
+    visit(root)
+    return out
+t [1,None,2,3] => [1,3,2]
+t [] => []
+t [1]
+a [4,2,6,1,3]
+g (TR(7),)
+B def brute(a):
+    o = []; S = []; n = tree(a)
+    while S or n:
+        while n: S.append(n); n = n.left
+        n = S.pop(); o.append(n.val); n = n.right
+    return o
+
+=== 145 | postorder_traversal(root) | a=tree
+T Visit the nodes in the order: left side, right side, node. Give back the values.
+I Clean a house: first all rooms, then the hall, and last the front door.
+K Left, right, NODE. The children are always ready first.
+O n | height
+def postorder_traversal(root):
+    out = []
+    def visit(node):
+        if not node:
+            return
+        visit(node.left)
+        visit(node.right)
+        out.append(node.val)  # Both sides are finished. Write {node.val}.
+    visit(root)
+    return out
+t [1,None,2,3] => [3,2,1]
+t [] => []
+t [1]
+a [4,2,6,1,3]
+g (TR(7),)
+B def brute(a):
+    o = []; S = [tree(a)] if a else []
+    while S: n = S.pop(); o.append(n.val); S += [c for c in (n.left, n.right) if c]
+    return o[::-1]
+
+=== 144 | preorder_traversal(root) | a=tree
+T Visit the nodes in the order: node, left side, right side. Give back the values.
+I Read a book: first the title of the chapter, then its first part, then its second part.
+K NODE, left, right.
+O n | height
+def preorder_traversal(root):
+    out = []
+    stack = [root]
+    while stack:  # Is somebody on the pile?
+        node = stack.pop()
+        if node:  # Is it a real node ({node})?
+            out.append(node.val)
+            stack.append(node.right)
+            stack.append(node.left)  # The left side is on top, so it comes first.
+    return out
+t [1,None,2,3] => [1,2,3]
+t [] => []
+t [1]
+a [4,2,6,1,3]
+g (TR(7),)
+B def brute(a):
+    def go(n): return [n.val] + go(n.left) + go(n.right) if n else []
+    return go(tree(a))
+
+=== 103 | zigzag_level_order(root) | a=tree
+T Level by level, but in turn: left to right, right to left, left to right …
+I Mowing a lawn: one row to the right, the next row back to the left.
+K Normal levels. Turn every second one around.
+O n | n
+from collections import deque
+def zigzag_level_order(root):
+    out = []
+    line = deque([root] if root else [])
+    while line:  # Is there one more level?
+        level = []
+        for _ in range(len(line)):
+            node = line.popleft()
+            level.append(node.val)  # Write {node.val}.
+            if node.left:
+                line.append(node.left)
+            if node.right:
+                line.append(node.right)
+        if len(out) % 2 == 1:  # Is this a level that goes back to the left?
+            level.reverse()  # Turn it around: {level}.
+        out.append(level)
+    return out
+t [3,9,20,None,None,15,7] => [[3],[20,9],[15,7]]
+t [1] => [[1]]
+t [] => []
+g (TR(8),)
+B def brute(a):
+    d = {}
+    def go(n, k):
+        if n: d.setdefault(k, []).append(n.val); go(n.left, k+1); go(n.right, k+1)
+    go(tree(a), 0); return [d[k][::-1] if k % 2 else d[k] for k in sorted(d)]
+
+=== 236 | lowest_common_ancestor(root, p, q) | a=tree,,
+T p and q are two values in the tree. Which is the lowest node that has both below it (a node may also be p or q itself)? Give back its value.
+I Two lost children are searched in a family tree. The first person who gets "found!" from both sides is the answer.
+K Found on both sides: it is me. Found on one side: pass it up.
+O n | height
+def lowest_common_ancestor(root, p, q):
+    def find(node):
+        if not node or node.val in (p, q):  # Is here the end, or one of {p} and {q}?
+            return node
+        left = find(node.left)  # The left side of {node} found: {left}.
+        right = find(node.right)  # The right side of {node} found: {right}.
+        if left and right:  # Did both sides find something?
+            return node  # {node} is the meeting point.
+        return left or right
+    return find(root).val
+t [3,5,1,6,2,0,8,None,None,7,4], 5, 1 => 3
+t [3,5,1,6,2,0,8,None,None,7,4], 5, 4 => 5
+t [1,2], 1, 2 => 1
+a [3,5,1,6,2,0,8], 6, 2
+g (lambda a: (a, *R.sample(nodes(a),2)) if len(nodes(a))>1 else ([1,2],1,2))(TR(8,0,20,uniq=True,empty=False))
+B def brute(a, p, q):
+    def path(n, x):
+        if not n: return None
+        if n.val == x: return [x]
+        for c in (n.left, n.right):
+            r = path(c, x)
+            if r: return [n.val] + r
+    return [x for x, y in zip(path(tree(a), p), path(tree(a), q)) if x == y][-1]
+
+=== 101 | is_symmetric(root) | a=tree
+T Is the tree its own mirror image?
+I Stand in front of a mirror: your left hand must match the right hand of the picture.
+K Compare left with right, outer with outer, inner with inner.
+O n | height
+def is_symmetric(root):
+    def mirror(a, b):
+        if not a and not b:
+            return True
+        if not a or not b or a.val != b.val:  # Is only one empty, or are the values different?
+            return False
+        return mirror(a.left, b.right) and mirror(a.right, b.left)  # Do outer and inner sides match? {_}.
+    return mirror(root.left, root.right)
+t [1,2,2,3,4,4,3] => True
+t [1,2,2,None,3,None,3] => False
+t [1]
+B def brute(a):
+    def m(n): return (n.val, m(n.left), m(n.right)) if n else None
+    def r(n): return (n.val, r(n.right), r(n.left)) if n else None
+    return m(tree(a)) == r(tree(a))
+g (pick([[1,2,2,3,4,4,3],[1,2,2,None,3,3],[1,1,1],[1,2,2,None,3,None,3]]+[TR(6,0,1,empty=False)]*3),)
+
+=== 863 | distance_k(root, target, k) | a=tree,, c=sorted
+T Which nodes are exactly k lines away from the node with the value target? You may also go up.
+I A stone falls into the water at the target. After k seconds, where is the ring?
+K First save the parents. Then walk in rings (BFS) with left, right and parent.
+O n | n
+def distance_k(root, target, k):
+    near = {}
+    def link(node, parent):
+        if node:
+            near[node.val] = [x.val for x in (parent, node.left, node.right) if x]  # Neighbours of {node}: {near[node.val]}.
+            link(node.left, node)
+            link(node.right, node)
+    link(root, None)
+    ring = [target]
+    seen = {target}
+    for _ in range(k):
+        ring = [y for x in ring for y in near[x] if y not in seen]  # The next ring: {ring}.
+        seen.update(ring)
+    return ring
+t [3,5,1,6,2,0,8,None,None,7,4], 5, 2 => [7,4,1]
+t [1], 1, 3 => []
+a [3,5,1,6,2], 5, 2
+g (lambda a: (a, pick(nodes(a)), ri(0,3)))(TR(8,0,20,uniq=True,empty=False))
+B def brute(a, t, k):
+    def path(n, x):
+        if not n: return None
+        if n.val == x: return [x]
+        for c in (n.left, n.right):
+            r = path(c, x)
+            if r: return [n.val] + r
+    def d(x, y):
+        p, q = path(T, x), path(T, y); c = sum(u == v for u, v in zip(p, q)); return len(p) + len(q) - 2 * c
+    T = tree(a); return [x for x in nodes(a) if d(x, t) == k]
+
+=== 545 | boundary_of_binary_tree(root) | a=tree
+T Walk around the outside of the tree: the left edge down, all leaves (nodes without children) from left to right, the right edge up. No node twice.
+I Put a rubber band around the tree and read all nodes that touch it.
+K Three parts: left edge, leaves, right edge backwards.
+O n | height
+def boundary_of_binary_tree(root):
+    out = [root.val]
+    def leaf(node):
+        return not node.left and not node.right
+    def leaves(node):
+        if node and leaf(node) and node is not root:
+            out.append(node.val)  # {node} is a leaf.
+        elif node:
+            leaves(node.left)
+            leaves(node.right)
+    node = root.left
+    while node and not leaf(node):  # Is there more of the left edge?
+        out.append(node.val)
+        node = node.left or node.right
+    leaves(root)  # All leaves are written.
+    right = []
+    node = root.right
+    while node and not leaf(node):  # Is there more of the right edge?
+        right.append(node.val)
+        node = node.right or node.left
+    return out + right[::-1]
+t [1,None,2,3,4] => [1,3,4,2]
+t [1,2,3,4,5,6,None,None,None,7,8,9,10] => [1,2,4,7,8,9,10,6,3]
+t [1]
+a [1,2,3,4,5,None,6]
+g (TR(9,0,30,uniq=True,empty=False),)
+B def brute(a):
+    r = tree(a); L = []; 
+    def lv(n):
+        if n:
+            if not n.left and not n.right: L.append(n.val)
+            lv(n.left); lv(n.right)
+    lv(r); l = []; n = r.left
+    while n: l.append(n.val); n = n.left or n.right
+    g = []; n = r.right
+    while n: g.append(n.val); n = n.right or n.left
+    o = []
+    for x in [r.val] + l[:-1] + L + g[:-1][::-1]:
+        if x not in o: o.append(x)
+    return o
+
+=== 662 | width_of_binary_tree(root) | a=tree
+T How wide is the widest level? Count from its first to its last node, with the empty places in between.
+I Give every seat a number like in a theatre: the children of seat i sit on 2i and 2i + 1.
+K Save (node, place). Width = last place − first place + 1.
+O n | n
+def width_of_binary_tree(root):
+    best = 0
+    level = [(root, 0)]
+    while level:  # Is there one more level?
+        first = level[0][1]
+        best = max(best, level[-1][1] - first + 1)  # Places {first} to {level[-1][1]}: {level[-1][1] - first + 1} wide. Best: {best}.
+        below = []
+        for node, i in level:
+            if node.left:
+                below.append((node.left, 2 * i))  # The left child of {node} gets place {2 * i}.
+            if node.right:
+                below.append((node.right, 2 * i + 1))  # The right child of {node} gets place {2 * i + 1}.
+        level = below
+    return best
+t [1,3,2,5,3,None,9] => 4
+t [1,3,2,5] => 2
+t [1]
+g (TR(9,empty=False),)
+B def brute(a):
+    d = {}
+    def go(n, k, i):
+        if n: d.setdefault(k, []).append(i); go(n.left, k+1, 2*i); go(n.right, k+1, 2*i+1)
+    go(tree(a), 0, 0); return max(max(v) - min(v) + 1 for v in d.values())
+
+=== 1448 | good_nodes(root) | a=tree
+T A node is good if no node on the way from the root to it is bigger. How many good nodes are there?
+I Climb down and remember the tallest person you met. Everyone who is at least as tall is good.
+K Carry the biggest value so far down the tree.
+O n | height
+def good_nodes(root):
+    def count(node, top):
+        if not node:
+            return 0
+        good = 1 if node.val >= top else 0  # Biggest so far is {top}, {node.val} is {'good' if good else 'not good'}.
+        top = max(top, node.val)
+        return good + count(node.left, top) + count(node.right, top)  # Good ones in the part below {node}: {_}.
+    return count(root, root.val)
+t [3,1,4,3,None,1,5] => 4
+t [3,3,None,4,2] => 3
+t [1] => 1
+g (TR(8,0,6,empty=False),)
+B def brute(a):
+    def go(n, p): return 0 if not n else (all(x <= n.val for x in p)) + go(n.left, p+[n.val]) + go(n.right, p+[n.val])
+    return go(tree(a), [])
+
+=== 222 | count_nodes(root) | a=tree
+T Every level is full, only the last one may have free places on the right. Count the nodes fast.
+I Walk down the left edge and the right edge. If both are equally long, the tree is full, and you can compute the number at once.
+K Same height left and right: 2^h − 1. Else 1 + left + right.
+O log² n | log n
+def count_nodes(root):
+    if not root:
+        return 0
+    left = right = 0
+    node = root
+    while node:  # Walk down the left edge. Is there a node?
+        left += 1
+        node = node.left
+    node = root
+    while node:  # Walk down the right edge. Is there a node?
+        right += 1
+        node = node.right
+    if left == right:  # Are both edges equally long ({left} and {right})?
+        return 2 ** left - 1  # The part under {root} is full: {_} nodes.
+    return 1 + count_nodes(root.left) + count_nodes(root.right)  # {root} and both sides: {_} nodes.
+t [1,2,3,4,5,6] => 6
+t [] => 0
+t [1] => 1
+a [1,2,3,4]
+g (list(range(1,ri(0,14)+1)),)
+b len(root)
+
+=== 257 | binary_tree_paths(root) | a=tree c=sorted
+T Write down every way from the root to a leaf (a node without children), like "1->2->5".
+I You leave a trail of numbers on every way down. At a leaf you write the trail down.
+K Carry the text down. At a leaf: save it.
+O n × height | height
+def binary_tree_paths(root):
+    out = []
+    def walk(node, text):
+        text += str(node.val)  # The way so far: {text}.
+        if not node.left and not node.right:  # Is {node} a leaf?
+            out.append(text)
+        if node.left:
+            walk(node.left, text + "->")
+        if node.right:
+            walk(node.right, text + "->")
+    walk(root, "")
+    return out
+t [1,2,3,None,5] => ["1->2->5","1->3"]
+t [1] => ["1"]
+g (TR(7,empty=False),)
+B def brute(a):
+    o = []; S = [(tree(a), [])]
+    while S:
+        n, p = S.pop(); p = p + [str(n.val)]
+        if not (n.left or n.right): o.append('->'.join(p))
+        S += [(c, p) for c in (n.left, n.right) if c]
+    return o
+
+=== 2385 | amount_of_time(root, start) | a=tree,
+T An illness starts at the node with the value start. Every minute it goes to all neighbours (also the parent). After how many minutes does everybody have it?
+I Fire in a house: every minute it jumps to all rooms next door. When does the last room burn?
+K Make a graph with neighbours. BFS from start, count the rounds.
+O n | n
+def amount_of_time(root, start):
+    near = {}
+    def link(node, parent):
+        if node:
+            near[node.val] = [x.val for x in (parent, node.left, node.right) if x]  # Neighbours of {node}: {near[node.val]}.
+            link(node.left, node)
+            link(node.right, node)
+    link(root, None)
+    ring = [start]
+    seen = {start}
+    minutes = -1
+    while ring:  # Did somebody new get it ({ring})?
+        minutes += 1
+        ring = [y for x in ring for y in near[x] if y not in seen]
+        seen.update(ring)  # After {minutes + 1} minute(s), these are new: {ring}.
+    return minutes
+t [1,5,3,None,4,10,6,9,2], 3 => 4
+t [1], 1 => 0
+a [1,5,3,None,4], 3
+g (lambda a: (a, pick(nodes(a))))(TR(8,0,20,uniq=True,empty=False))
+B def brute(a, s):
+    def path(n, x):
+        if not n: return None
+        if n.val == x: return [x]
+        for c in (n.left, n.right):
+            r = path(c, x)
+            if r: return [n.val] + r
+    T = tree(a); p = path(T, s)
+    return max((lambda q: len(p) + len(q) - 2 * sum(u == v for u, v in zip(p, q)))(path(T, x)) for x in nodes(a))
+
+=== 106 | build_tree(inorder, postorder) | r=tree
+T Build the tree from two lists. inorder: left, node, right. postorder: left, right, node. All values are different.
+I This time the boss is the LAST name in postorder. Left of the boss in inorder is the left team.
+K Last of postorder = root. Cut inorder at its place.
+O n² | n
+def build_tree(inorder, postorder):
+    if not inorder:  # Is nobody left?
+        return None
+    root = TreeNode(postorder[-1])  # The boss is {postorder[-1]}.
+    k = inorder.index(postorder[-1])  # {k} node(s) belong to the left side.
+    root.left = build_tree(inorder[:k], postorder[:k])  # The left side of {root} is ready.
+    root.right = build_tree(inorder[k + 1:], postorder[k:-1])  # The right side of {root} is ready.
+    return root
+t [9,3,15,20,7], [9,15,7,20,3] => [3,9,20,None,None,15,7]
+t [-1], [-1] => [-1]
+V def valid(args, got, want):
+    def go(n, k): return (go(n.left, k) + ([n.val] if k else []) + go(n.right, k) + ([] if k else [n.val])) if n else []
+    return go(tree(got), 1) == args[0] and go(tree(got), 0) == args[1]
+g (lambda a: ((lambda f: f(f, tree(a)))(lambda f,n: f(f,n.left)+[n.val]+f(f,n.right) if n else []), (lambda f: f(f, tree(a)))(lambda f,n: f(f,n.left)+f(f,n.right)+[n.val] if n else [])))(TR(7,0,20,uniq=True,empty=False))
+b None
+
+=== 889 | construct_from_pre_post(pre, post) | r=tree
+T Build a tree from preorder (node, left, right) and postorder (left, right, node). If more than one tree fits, any is fine.
+I The second name in preorder is the boss of the left team. In postorder, the left team ends with that name.
+K pre[1] is the left child. Its place in post gives the size of the left side.
+O n² | n
+def construct_from_pre_post(pre, post):
+    if not pre:  # Is nobody left?
+        return None
+    root = TreeNode(pre[0])  # The boss is {pre[0]}.
+    if len(pre) == 1:  # Is the boss alone?
+        return root
+    k = post.index(pre[1]) + 1  # The left team has {k} node(s) and ends with {pre[1]}.
+    root.left = construct_from_pre_post(pre[1:k + 1], post[:k])
+    root.right = construct_from_pre_post(pre[k + 1:], post[k:-1])
+    return root  # {root} and both sides are ready.
+t [1,2,4,5,3,6,7], [4,5,2,6,7,3,1] => [1,2,3,4,5,6,7]
+t [1], [1] => [1]
+a [1,2,4,5,3], [4,5,2,3,1]
+V def valid(args, got, want):
+    def go(n, k): return (([n.val] if k else []) + go(n.left, k) + go(n.right, k) + ([] if k else [n.val])) if n else []
+    return go(tree(got), 1) == args[0] and go(tree(got), 0) == args[1]
+g (lambda a: ((lambda f: f(f, tree(a)))(lambda f,n: [n.val]+f(f,n.left)+f(f,n.right) if n else []), (lambda f: f(f, tree(a)))(lambda f,n: f(f,n.left)+f(f,n.right)+[n.val] if n else [])))(TR(7,0,20,uniq=True,empty=False))
+b None
+
+=== 536 | str2tree(s) | r=tree
+T Build a tree from a text like "4(2(3)(1))(6(5))": the number, then the left side in brackets, then the right side in brackets.
+I Every ( means "go down to a child", every ) means "go back up". A pile remembers the way.
+K Number: new node, hang it on the top of the pile. ): take one off.
+O n | height
+def str2tree(s):
+    if not s:
+        return None
+    stack = []
+    i = 0
+    while i < len(s):  # Is there text left?
+        if s[i] == ")":  # Does a node end here?
+            stack.pop()
+        elif s[i] != "(":  # Does a number start at place {i}?
+            j = i
+            while j < len(s) and s[j] not in "()":
+                j += 1
+            node = TreeNode(int(s[i:j]))  # Build node {s[i:j]}.
+            if stack:  # Is there a parent on the pile?
+                parent = stack[-1]
+                if not parent.left:  # Is the left place of {parent} free?
+                    parent.left = node
+                else:
+                    parent.right = node
+            stack.append(node)
+            i = j - 1
+        i += 1
+    return stack[0]
+P text:s
+t "4(2(3)(1))(6(5))" => [4,2,6,3,1,5]
+t "-4(2)" => [-4,2]
+t "" => []
+a "4(2(3)(1))(6)"
+B def brute(s):
+    def go(i):
+        j = i
+        while j < len(s) and s[j] not in '()': j += 1
+        n = [int(s[i:j])]; i = j
+        while i < len(s) and s[i] == '(':
+            c, i = go(i + 1); n.append(c); i += 1
+        return n, i
+    if not s: return []
+    t, _ = go(0); o = []; L = [t]
+    while L:
+        x = L.pop(0)
+        if x is None: o.append(None); continue
+        o.append(x[0]); L += [x[1] if len(x) > 1 else None, x[2] if len(x) > 2 else None]
+    while o and o[-1] is None: o.pop()
+    return o
+g (pick(["1(2)(3)","7","-1(5(4))(3)","1(2(3(4)))","8(3(1)(6))(10)"]),)
+
+=== 652 | find_duplicate_subtrees(root) | a=tree r=trees
+T Which parts of the tree (a node with everything below it) are there more than once? Give back one of each kind.
+I Take a photo of every part, written as text. The second time you see the same photo, it is a double.
+K Serialize every part. Count the texts. At count 2: save it.
+O n² | n²
+def find_duplicate_subtrees(root):
+    count = {}
+    out = []
+    def photo(node):
+        if not node:
+            return "#"
+        text = f"{node.val},{photo(node.left)},{photo(node.right)}"  # The photo of {node}: {text}.
+        count[text] = count.get(text, 0) + 1
+        if count[text] == 2:  # Is this photo there for the second time?
+            out.append(node)
+        return text
+    photo(root)
+    return out
+t [1,2,3,4,None,2,4,None,None,4] => [[2,4],[4]]
+t [2,1,1] => [[1]]
+t [1]
+a [1,2,3,4,None,4]
+V def valid(args, got, want): return sorted(map(str, got)) == sorted(map(str, want))
+g (TR(7,0,1,empty=False),)
+B def brute(a):
+    o = []; 
+    def go(n):
+        if n: o.append(out('tree', n)); go(n.left); go(n.right)
+    go(tree(a)); r = []
+    for x in o:
+        if o.count(x) > 1 and x not in r: r.append(x)
+    return r
+
+=== 114 | flatten(root) | a=tree r=arg0
+T Turn the tree into one long chain to the right, in the order node, left, right. Change the tree itself.
+I Take the left side, hang the right side behind its last node, and put the whole thing on the right.
+K Find the last node of the left side. Hang the right side there.
+O n | 1
+def flatten(root):
+    node = root
+    while node:  # Is there still a node?
+        if node.left:  # Does {node} have a left side?
+            last = node.left
+            while last.right:  # Look for the last node of the left side. Does it go on to the right?
+                last = last.right
+            last.right = node.right  # Hang the right side behind {last}.
+            node.right = node.left  # The left side moves to the right.
+            node.left = None
+        node = node.right
+t [1,2,5,3,4,None,6] => [1,None,2,None,3,None,4,None,5,None,6]
+t [] => []
+t [0]
+g (TR(7),)
+B def brute(a):
+    def go(n): return [n.val] + go(n.left) + go(n.right) if n else []
+    o = []
+    for x in go(tree(a)): o += ([None] if o else []) + [x]
+    return o
+
+=== 2471 | minimum_operations(root) | a=tree
+T Sort every level from left to right. One step swaps two values of the same level. How many steps do you need at least?
+I Everybody sits on the wrong chair. Send each person straight to their own chair: every swap puts at least one right.
+K For each level: count swaps until every value is in its sorted place.
+O n log n | n
+def minimum_operations(root):
+    steps = 0
+    level = [root]
+    while level:  # Is there one more level?
+        vals = [n.val for n in level]  # This level: {vals}.
+        order = sorted(vals)
+        for i in range(len(vals)):
+            while vals[i] != order[i]:  # Is the wrong value in place {i} ({vals[i]}, should be {order[i]})?
+                j = order.index(vals[i])  # {vals[i]} belongs in place {j}.
+                vals[i], vals[j] = vals[j], vals[i]
+                steps += 1  # That is swap number {steps}.
+        level = [c for n in level for c in (n.left, n.right) if c]
+    return steps
+t [1,4,3,7,6,8,5,None,None,None,None,9,None,10] => 3
+t [1,3,2,7,6,5,4] => 3
+t [1]
+a [1,3,2,7,6,4,5]
+g (TR(9,0,30,uniq=True,empty=False),)
+B def brute(a):
+    t = 0; L = [tree(a)]
+    while L:
+        v = [n.val for n in L]; s = sorted(v); seen = set(); c = 0
+        for i in range(len(v)):
+            if i not in seen:
+                c += 1
+                while i not in seen: seen.add(i); i = s.index(v[i])
+        t += len(v) - c; L = [c for n in L for c in (n.left, n.right) if c]
+    return t
+
+=== 2415 | reverse_odd_levels(root) | a=tree r=tree
+T Every level is full. Turn the values of level 1, 3, 5, … around (the root is level 0).
+I Read row by row in a cinema. In every second row, everybody changes seats like in a mirror.
+K Level by level. On odd levels: write the values backwards.
+O n | n
+def reverse_odd_levels(root):
+    level = [root]
+    odd = False
+    while level:  # Is there one more level?
+        if odd:  # Is it an odd level?
+            vals = [n.val for n in level][::-1]  # Backwards: {vals}.
+            for node, v in zip(level, vals):
+                node.val = v  # This place gets {v}.
+        level = [c for n in level for c in (n.left, n.right) if c]
+        odd = not odd
+    return root
+t [2,3,5,8,13,21,34] => [2,5,3,8,13,21,34]
+t [7,13,11] => [7,11,13]
+t [1]
+g (L(2**(k:=ri(1,4))-1,2**k-1,0,9),)
+b [x for d in range(4) for x in (root[2**d-1:2**(d+1)-1][::-1] if d%2 else root[2**d-1:2**(d+1)-1])]
+
+=== 987 | vertical_traversal(root) | a=tree
+T Read the tree in columns from left to right, each column from top to bottom. In the same cell: the smaller value first.
+I Hang the tree over squared paper: left child = one column left, right child = one column right.
+K Save (column, row, value), sort, and cut by column.
+O n log n | n
+def vertical_traversal(root):
+    cells = []
+    def place(node, row, col):
+        if node:
+            cells.append((col, row, node.val))  # {node} is in column {col}, row {row}.
+            place(node.left, row + 1, col - 1)
+            place(node.right, row + 1, col + 1)
+    place(root, 0, 0)
+    out = {}
+    for col, row, val in sorted(cells):
+        if col not in out:
+            out[col] = []
+        out[col].append(val)  # Column {col}: {out[col]}.
+    return list(out.values())
+t [3,9,20,None,None,15,7] => [[9],[3,15],[20],[7]]
+t [1,2,3,4,5,6,7] => [[4],[2],[1,5,6],[3],[7]]
+t [1]
+a [3,9,20,None,None,15,7]
+g (TR(8,0,20,empty=False),)
+B def brute(a):
+    d = {}; L = [(tree(a), 0)]
+    while L:
+        N = []
+        for n, c in sorted(L, key=lambda x: x[0].val): d.setdefault(c, []).append(n.val)
+        for n, c in L:
+            if n.left: N.append((n.left, c-1))
+            if n.right: N.append((n.right, c+1))
+        L = N
+    return [d[c] for c in sorted(d)]
+
+=== 235 | lowest_common_ancestor(root, p, q) | a=tree,,
+T A search tree and two values p and q. Which is the lowest node that has both below it (it may be p or q itself)? Give back its value.
+I Two friends walk down the same way. Where their ways split, there is the answer.
+K Both smaller: left. Both bigger: right. Else: here.
+O height | 1
+def lowest_common_ancestor(root, p, q):
+    while True:
+        if p < root.val and q < root.val:  # Are {p} and {q} both smaller than {root.val}?
+            root = root.left
+        elif p > root.val and q > root.val:  # Are {p} and {q} both bigger than {root.val}?
+            root = root.right
+        else:
+            return root.val  # Here the ways split.
+t [6,2,8,0,4,7,9,None,None,3,5], 2, 8 => 6
+t [6,2,8,0,4,7,9,None,None,3,5], 2, 4 => 2
+t [2,1], 2, 1 => 2
+a [6,2,8,0,4,7,9,None,None,3,5], 3, 5
+g (lambda a: (a, *R.sample(nodes(a),2)) if len(nodes(a))>1 else ([2,1],1,2))(BST(8))
+B def brute(a, p, q):
+    def path(n, x): return [n.val] + ([] if n.val == x else path(n.left if x < n.val else n.right, x))
+    return [x for x, y in zip(path(tree(a), p), path(tree(a), q)) if x == y][-1]
+
+=== 98 | is_valid_bst(root) | a=tree
+T Is it a search tree? Everything on the left of a node is smaller, everything on the right is bigger.
+I A guard gives every node a lower and an upper limit. Going left makes the upper limit smaller, going right makes the lower limit bigger.
+K Carry (low, high) down. Comparing only with the parent is NOT enough.
+O n | height
+def is_valid_bst(root):
+    def ok(node, low, high):
+        if not node:
+            return True
+        if not low < node.val < high:  # Is {node.val} not between {low} and {high}?
+            return False
+        return ok(node.left, low, node.val) and ok(node.right, node.val, high)  # Are both sides of {node} fine? {_}.
+    return ok(root, float("-inf"), float("inf"))
+t [2,1,3] => True
+t [5,1,4,None,None,3,6] => False
+t [5,4,6,None,None,3,7] => False
+t [2,2,2] => False
+g (pick([BST(7), TR(5,0,9,empty=False), TR(3,0,9,empty=False)]),)
+B def brute(a):
+    def go(n): return go(n.left) + [n.val] + go(n.right) if n else []
+    v = go(tree(a)); return all(x < y for x, y in zip(v, v[1:]))
+
+=== 230 | kth_smallest(root, k) | a=tree,
+T Which is the k-th smallest value in a search tree?
+I Walk left – node – right: that reads a search tree in sorted order. Stop at the k-th.
+K Inorder of a search tree is sorted.
+O height + k | height
+def kth_smallest(root, k):
+    stack = []
+    node = root
+    while True:
+        while node:  # Go left as far as possible. Is there a node?
+            stack.append(node)
+            node = node.left
+        node = stack.pop()  # {node} is the next smallest value.
+        k -= 1
+        if k == 0:  # Was that the one we look for ({k} to go)?
+            return node.val
+        node = node.right
+t [3,1,4,None,2], 1 => 1
+t [5,3,6,2,4,None,None,1], 3 => 3
+t [1], 1
+a [5,3,6,2,4], 3
+g (lambda a: (a, ri(1,len(nodes(a)))))(BST(8))
+b sorted(nodes(root))[k-1]
+
+=== 700 | search_bst(root, val) | a=tree, r=tree
+T Find the node with the value val in a search tree and give it back (with everything below it), or None.
+I A game of "higher or lower": every answer throws one half of the tree away.
+K Smaller: left. Bigger: right.
+O height | 1
+def search_bst(root, val):
+    while root and root.val != val:  # Is there a node, and is it not {val}?
+        if val < root.val:  # Is {val} smaller than {root.val}?
+            root = root.left
+        else:
+            root = root.right
+    return root
+t [4,2,7,1,3], 2 => [2,1,3]
+t [4,2,7,1,3], 5 => []
+t [1], 1
+a [4,2,7,1,3], 3
+g (BST(8), ri(0,20))
+B def brute(a, v):
+    S = [tree(a)]
+    while S:
+        n = S.pop()
+        if n.val == v: return out('tree', n)
+        S += [c for c in (n.left, n.right) if c]
+    return []
+
+=== 701 | insert_into_bst(root, val) | a=tree, r=tree
+T Put a new value into a search tree. It must still be a search tree.
+I Ask the way: smaller left, bigger right, until you find a free place. There the new one sits down.
+K Walk down like in a search. Hang it on the free place.
+O height | 1
+def insert_into_bst(root, val):
+    if not root:
+        return TreeNode(val)
+    node = root
+    while True:
+        if val < node.val:  # Is {val} smaller than {node.val}?
+            if not node.left:  # Is the left place of {node} free?
+                node.left = TreeNode(val)  # {val} sits down on the left of {node}.
+                return root
+            node = node.left
+        else:
+            if not node.right:  # Is the right place of {node} free?
+                node.right = TreeNode(val)  # {val} sits down on the right of {node}.
+                return root
+            node = node.right
+t [4,2,7,1,3], 5 => [4,2,7,1,3,5]
+t [], 5 => [5]
+g (lambda a: (a, pick([x for x in range(21) if x not in a])))(BST(7))
+V def valid(args, got, want):
+    def go(n): return go(n.left) + [n.val] + go(n.right) if n else []
+    return go(tree(got)) == sorted([x for x in args[0] if x is not None] + [args[1]])
+b None
+
+=== 173 | class BSTIterator | a=tree
+T Gives the values of a search tree one by one, from small to big. next() gives the next one, has_next() says if there is one.
+I A bookmark in the tree: a pile keeps the way back up. Each next() reads one page further.
+K Pile of left children. After next(): go right once, then left again.
+O 1 on average | height
+class BSTIterator:
+    def __init__(self, root):
+        self.stack = []
+        self.go_left(root)
+    def go_left(self, node):
+        while node:  # Is there a node further left?
+            self.stack.append(node)
+            node = node.left
+    def next(self):
+        node = self.stack.pop()  # The next smallest value is {node}.
+        self.go_left(node.right)
+        return node.val
+    def has_next(self):
+        return bool(self.stack)
+t ["BSTIterator","next","next","has_next","next","has_next","next","has_next","next","has_next"], [[[7,3,15,None,None,9,20]],[],[],[],[],[],[],[],[],[]] => [None,3,7,True,9,True,15,True,20,False]
+t ["BSTIterator","has_next","next","has_next"], [[[1]],[],[],[]]
+a ["BSTIterator","next","next","has_next","next"], [[[7,3,15,None,None,9]],[],[],[],[]]
+g (lambda a: (["BSTIterator"]+["next","has_next"]*len(nodes(a)),[[a]]+[[]]*(2*len(nodes(a)))))(BST(6))
+B def brute(ops, vals):
+    s = sorted(nodes(vals[0][0])); return [None] + [x for i, v in enumerate(s) for x in (v, i + 1 < len(s))]
+
+=== 1008 | bst_from_preorder(pre) | r=tree
+T Build the search tree from its preorder list (node, left, right).
+I Each new value asks the pile: "Who is the last one smaller than me?" That one gets it as a right child.
+K Pile. Smaller than the top: left child. Else pop, then right child.
+O n | height
+def bst_from_preorder(pre):
+    root = TreeNode(pre[0])
+    stack = [root]
+    for v in pre[1:]:
+        node = TreeNode(v)
+        if v < stack[-1].val:  # Is {v} smaller than the top of the pile ({stack[-1].val})?
+            stack[-1].left = node  # {v} is the left child of {stack[-1]}.
+        else:
+            while stack and stack[-1].val < v:  # Is the top of the pile smaller than {v}?
+                parent = stack.pop()
+            parent.right = node  # {v} is the right child of {parent}.
+        stack.append(node)
+    return root
+t [8,5,1,7,10,12] => [8,5,10,1,7,None,12]
+t [1,3] => [1,None,3]
+g ((lambda f,a: f(f,tree(a)))(lambda f,n: [n.val]+f(f,n.left)+f(f,n.right) if n else [], BST(8)),)
+B def brute(pre):
+    root = None
+    for v in pre:
+        if not root: root = [v, None, None]; continue
+        c = root
+        while True:
+            i = 1 if v < c[0] else 2
+            if c[i] is None: c[i] = [v, None, None]; break
+            c = c[i]
+    o = []; L = [root]
+    while L:
+        x = L.pop(0)
+        if x is None: o.append(None); continue
+        o.append(x[0]); L += x[1:]
+    while o and o[-1] is None: o.pop()
+    return o
+
+=== 450 | delete_node(root, key) | a=tree, r=tree
+T Take the value key out of a search tree. It must still be a search tree.
+I An empty boss chair: with one child, the child moves up. With two children, the smallest person of the right side takes the chair.
+K Two children: copy the smallest of the right side, then delete that one.
+O height | height
+def delete_node(root, key):
+    if not root:
+        return None
+    if key < root.val:  # Is {key} smaller than {root.val}?
+        root.left = delete_node(root.left, key)
+    elif key > root.val:  # Is {key} bigger than {root.val}?
+        root.right = delete_node(root.right, key)
+    else:
+        if not root.left:  # Is there no left child?
+            return root.right  # The right side moves up.
+        if not root.right:  # Is there no right child?
+            return root.left  # The left side moves up.
+        small = root.right
+        while small.left:  # Look for the smallest on the right side. Can we go further left?
+            small = small.left
+        root.val = small.val  # {small.val} takes the chair.
+        root.right = delete_node(root.right, small.val)  # Delete {small.val} from its old place.
+    return root
+t [5,3,6,2,4,None,7], 3
+t [5,3,6,2,4,None,7], 0 => [5,3,6,2,4,None,7]
+t [], 0 => []
+V def valid(args, got, want):
+    def go(n): return go(n.left) + [n.val] + go(n.right) if n else []
+    return go(tree(got)) == sorted(x for x in args[0] if x is not None and x != args[1])
+g (lambda a: (a, pick(nodes(a)+[3])))(BST(8))
+b None
+
+=== 333 | largest_bst_subtree(root) | a=tree
+T Which part of the tree (a node with everything below it) is a search tree and has the most nodes? Give back the number of nodes.
+I Every child reports: "I am a search tree with so many nodes, from this smallest to this biggest value." The parent checks if it fits in between.
+K From the bottom up: report (size, smallest, biggest).
+O n | height
+def largest_bst_subtree(root):
+    best = 0
+    inf = float("inf")
+    def report(node):
+        nonlocal best
+        if not node:
+            return 0, inf, -inf
+        a, low, x = report(node.left)
+        b, y, high = report(node.right)
+        if a < 0 or b < 0 or not x < node.val < y:  # Is a side no search tree, or does {node.val} not fit in between?
+            return -1, 0, 0  # {node} reports: I am no search tree.
+        best = max(best, a + b + 1)  # {node} with both sides is a search tree with {a + b + 1} node(s). Best: {best}.
+        return a + b + 1, min(low, node.val), max(high, node.val)
+    report(root)
+    return best
+P hide:inf
+t [10,5,15,1,8,None,7] => 3
+t [] => 0
+t [1,2]
+a [10,5,15,1,8]
+g (TR(7,0,9),)
+B def brute(a):
+    def go(n): return go(n.left) + [n.val] + go(n.right) if n else []
+    b = 0; S = [tree(a)] if a else []
+    while S:
+        n = S.pop(); v = go(n); S += [c for c in (n.left, n.right) if c]
+        if all(x < y for x, y in zip(v, v[1:])): b = max(b, len(v))
+    return b
+
+=== 653 | find_target(root, k) | a=tree,
+T Are there two nodes in the search tree whose values add up to k?
+I The same as Two Sum: every node asks if its partner was already here.
+K Walk through the tree with a set.
+O n | n
+def find_target(root, k):
+    seen = set()
+    stack = [root]
+    while stack:  # Is there a node on the pile?
+        node = stack.pop()
+        if k - node.val in seen:  # Was the partner {k - node.val} of {node.val} already here?
+            return True
+        seen.add(node.val)
+        for child in (node.left, node.right):
+            if child:
+                stack.append(child)
+    return False
+t [5,3,6,2,4,None,7], 9 => True
+t [5,3,6,2,4,None,7], 28 => False
+t [1], 2
+g (BST(8), ri(0,40))
+b any(x+y==k for x,y in it.combinations(nodes(root),2))
+
+=== 1305 | get_all_elements(a, b) | a=tree,tree
+T Two search trees. Give back all values of both, sorted.
+I Read both trees from left to right: two sorted lists. Then close them like a zip.
+K Inorder twice, then merge.
+O n + m | n + m
+def get_all_elements(a, b):
+    def read(node):
+        return read(node.left) + [node.val] + read(node.right) if node else []
+    x, y = read(a), read(b)  # Both trees in order: {x} and {y}.
+    out = []
+    i = j = 0
+    while i < len(x) or j < len(y):  # Is there a number left?
+        if j == len(y) or (i < len(x) and x[i] <= y[j]):  # Is the next number of x smaller (or y empty)?
+            out.append(x[i])
+            i += 1
+        else:
+            out.append(y[j])
+            j += 1
+    return out
+t [2,1,4], [1,0,3] => [0,1,1,2,3,4]
+t [1,None,8], [8,1] => [1,1,8,8]
+t [], [5]
+g (BST(5,empty=True), BST(5,empty=True))
+b sorted(nodes(a)+nodes(b))
+
+=== 99 | recover_tree(root) | a=tree r=arg0
+T In a search tree two values were swapped by mistake. Put them back. Change the tree itself.
+I Read the tree from left to right: it should only go up. Two places where it goes down show you the two wrong ones.
+K Inorder. First wrong = the one before the first drop. Second = the one after the last drop.
+O n | height
+def recover_tree(root):
+    first = second = prev = None
+    def walk(node):
+        nonlocal first, second, prev
+        if not node:
+            return
+        walk(node.left)
+        if prev and prev.val > node.val:  # Does it go down from {prev} to {node}?
+            if not first:  # Is it the first drop?
+                first = prev  # {first} is wrong.
+            second = node  # {second} is wrong too.
+        prev = node
+        walk(node.right)
+    walk(root)
+    first.val, second.val = second.val, first.val  # Swap the two values.
+t [1,3,None,None,2] => [3,1,None,None,2]
+t [3,1,4,None,None,2] => [2,1,4,None,None,3]
+g (lambda a: ((lambda x,y: [y if v==x else x if v==y else v for v in a])(*R.sample(nodes(a),2)),) if len(nodes(a))>1 else ([1,2],))(BST(7))
+B def brute(a):
+    s = sorted(nodes(a)); t = tree(a); i = iter(s)
+    def go(n):
+        if n: go(n.left); n.val = next(i); go(n.right)
+    go(t); return out('tree', t)
+
+=== 96 | num_trees(n)
+T How many different search trees can you build with the numbers 1 to n?
+I Choose the boss. Then left and right are two smaller puzzles. Multiply their answers, and add up over all bosses.
+K trees[n] = sum of trees[left] × trees[right].
+O n² | n
+def num_trees(n):
+    trees = [1] + [0] * n  # With 0 numbers there is 1 tree: the empty one.
+    for size in range(1, n + 1):  # How many trees have {size} number(s)?
+        for left in range(size):
+            right = size - 1 - left  # {left} number(s) on the left, {right} on the right.
+            trees[size] += trees[left] * trees[right]  # Add {trees[left]} × {trees[right]}: {trees[size]}.
+    return trees[n]
+t 3 => 5
+t 1 => 1
+t 4
+g (ri(1,10),)
+b math.comb(2*n,n)//(n+1)
+
+=== 110 | is_balanced(root) | a=tree
+T A tree is balanced if at every node the two sides differ by at most 1 in depth. Is this tree balanced?
+I A mobile over a bed: at every crossbar, both sides must hang about equally deep.
+K Return the depth, or −1 for "not balanced". −1 goes all the way up.
+O n | height
+def is_balanced(root):
+    def depth(node):
+        if not node:
+            return 0
+        left = depth(node.left)
+        right = depth(node.right)  # Under {node}: left {left} deep, right {right} deep.
+        if left < 0 or right < 0 or abs(left - right) > 1:  # Is a side not balanced, or is the difference too big?
+            return -1
+        return 1 + max(left, right)
+    return depth(root) >= 0
+t [3,9,20,None,None,15,7] => True
+t [1,2,2,3,3,None,None,4,4] => False
+t [] => True
+g (TR(8),)
+B def brute(a):
+    def h(n): return 1 + max(h(n.left), h(n.right)) if n else 0
+    def ok(n): return not n or (abs(h(n.left) - h(n.right)) <= 1 and ok(n.left) and ok(n.right))
+    return bool(ok(tree(a)))
+
+=== 1382 | balance_bst(root) | a=tree r=tree
+T Build a balanced search tree with the same values.
+I Put all books in order on a shelf. Then the middle one becomes the boss, and both halves do the same.
+K Inorder gives a sorted list. The middle is the root.
+O n | n
+def balance_bst(root):
+    vals = []
+    def read(node):
+        if node:
+            read(node.left)
+            vals.append(node.val)
+            read(node.right)
+    read(root)  # All values in order: {vals}.
+    def build(left, right):
+        if left > right:  # Is this part empty ({left} to {right})?
+            return None
+        mid = (left + right) // 2  # The middle is place {mid}: {vals[mid]}.
+        node = TreeNode(vals[mid])
+        node.left = build(left, mid - 1)
+        node.right = build(mid + 1, right)
+        return node
+    return build(0, len(vals) - 1)
+t [1,None,2,None,3,None,4]
+t [2,1,3]
+a [1,None,2,None,3]
+V def valid(args, got, want):
+    def go(n): return go(n.left) + [n.val] + go(n.right) if n else []
+    def h(n): return 1 + max(h(n.left), h(n.right)) if n else 0
+    def ok(n): return not n or (abs(h(n.left) - h(n.right)) <= 1 and ok(n.left) and ok(n.right))
+    return go(tree(got)) == sorted(x for x in args[0] if x is not None) and bool(ok(tree(got)))
+g (BST(8),)
+b None

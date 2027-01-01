@@ -1,0 +1,1213 @@
+=== 191 | hamming_weight(n)
+T Write n with 0 and 1 (binary). How many 1s are there?
+I A row of lights. n & (n − 1) switches the last light off. How often can you do that?
+K n & (n − 1) removes the last 1.
+O number of 1s | 1
+def hamming_weight(n):
+    count = 0
+    while n:  # Is a light still on ({bin(n)})?
+        n &= n - 1  # Switch the last one off: {bin(n)}.
+        count += 1
+    return count
+P bits:n
+t 11 => 3
+t 128 => 1
+t 2147483645 => 30
+t 0
+a 22
+g (ri(0,2000),)
+b bin(n).count('1')
+
+=== 268 | missing_number(nums)
+T The list has n different numbers from 0 to n. One is missing. Which one?
+I You know how much all coins together should weigh. Put your coins on the scale: the difference is the missing coin.
+K Sum that should be (n × (n + 1) / 2) − real sum.
+O n | 1
+def missing_number(nums):
+    n = len(nums)
+    full = n * (n + 1) // 2  # All numbers 0 to {n} together would be {full}.
+    for x in nums:
+        full -= x  # Take {x} away: {full}.
+    return full  # What is left is the missing number.
+t [3,0,1] => 2
+t [0,1] => 2
+t [9,6,4,2,3,5,7,0,1] => 8
+g (lambda n: (R.sample(range(n+1),n),))(ri(1,8))
+b next(x for x in range(len(nums)+1) if x not in nums)
+
+=== 231 | is_power_of_two(n)
+T Is n one of 1, 2, 4, 8, 16, …?
+I These numbers have exactly one light on. Switch the last light off: is it dark now?
+K n > 0 and n & (n − 1) == 0.
+O 1 | 1
+def is_power_of_two(n):
+    if n <= 0:  # Is {n} 0 or smaller?
+        return False
+    rest = n & (n - 1)  # {n} is {bin(n)}. Without its last 1: {bin(rest)}.
+    return rest == 0  # Is no light left?
+P bits:n,rest
+t 16 => True
+t 3 => False
+t 1 => True
+t 0
+g (pick([ri(-4,70), 2**ri(0,20)]),)
+b n in [2**i for i in range(40)]
+
+=== 338 | count_bits(n)
+T For every number 0 to n: how many 1s does it have in binary? Give back a list.
+I 13 is 1101. Without the last light it is 110, that is 6. So 13 has the lights of 6, plus the last one.
+K bits[i] = bits[i // 2] + i % 2.
+O n | n
+def count_bits(n):
+    bits = [0] * (n + 1)
+    for i in range(1, n + 1):
+        bits[i] = bits[i // 2] + i % 2  # {i} has the 1s of {i // 2} ({bits[i // 2]}) plus {i % 2}: {bits[i]}.
+    return bits
+t 2 => [0,1,1]
+t 5 => [0,1,1,2,1,2]
+t 0
+a 9
+g (ri(0,40),)
+b [bin(i).count('1') for i in range(n+1)]
+
+=== 136 | single_number(nums)
+T Every number is there twice, only one is there once. Which one?
+I Light switches: press the same switch twice, and everything is as before. Only the single press stays.
+K XOR (^) everything: pairs cancel out.
+O n | 1
+def single_number(nums):
+    out = 0
+    for x in nums:
+        out ^= x  # Mix {x} in with XOR: {out}.
+    return out
+P bits:x,out
+t [2,2,1] => 1
+t [4,1,2,1,2] => 4
+t [1]
+g (lambda v: (R.sample(v[1:]*2+v[:1],2*len(v)-1),))(U(1,5,0,15))
+b next(x for x in nums if nums.count(x)==1)
+
+=== 190 | reverse_bits(n)
+T Write n with 32 binary digits and read it backwards. Which number is that?
+I Take cards from one pile and put them on another: the last one comes first.
+K Shift out left, add the last bit of n, shift n right. 32 times.
+O 32 | 1
+def reverse_bits(n):
+    out = 0
+    for _ in range(32):
+        out = (out << 1) | (n & 1)  # Push the answer left and add the last bit of n: {bin(out)}.
+        n >>= 1  # Drop this bit from n: {bin(n)}.
+    return out
+P bits:n
+t 43261596 => 964176192
+t 4294967293 => 3221225471
+t 0
+a 5
+g (ri(0,2**32-1),)
+b int(format(n,'032b')[::-1],2)
+
+=== 371 | get_sum(a, b)
+T Add two numbers without + and −.
+I Adding on paper in two steps: first write the digits without the carry, then add the carry one place further left.
+K ^ adds without carry. & finds the carry. Shift it left, repeat.
+O 32 | 1
+def get_sum(a, b):
+    mask = 0xFFFFFFFF  # Keep only 32 bits, because Python numbers never end.
+    while b & mask:  # Is there still a carry?
+        carry = (a & b) << 1  # Where both have a 1, there is a carry. Shifted left: {bin(carry)}.
+        a = a ^ b  # Add without the carry: {a}.
+        b = carry
+    return a & mask if b > mask else a
+P hide:mask bits:a,b,carry
+t 1, 2 => 3
+t 2, 3 => 5
+t -5, 3 => -2
+t -1, 1
+a 6, 3
+g (ri(-1000,1000), ri(-1000,1000))
+b a+b
+
+=== 2220 | min_bit_flips(start, goal)
+T How many bits (0 or 1) must you flip to turn start into goal?
+I Two rows of lights: count the places where they are different.
+K XOR shows the differences. Count its 1s.
+O number of differences | 1
+def min_bit_flips(start, goal):
+    diff = start ^ goal  # 1 means "different here": {bin(diff)}.
+    flips = 0
+    while diff:  # Is there still a difference ({bin(diff)})?
+        diff &= diff - 1  # Remove one of them.
+        flips += 1
+    return flips
+P bits:start,goal,diff
+t 10, 7 => 3
+t 3, 4 => 3
+t 5, 5 => 0
+g (ri(0,500), ri(0,500))
+b bin(start^goal).count('1')
+
+=== 29 | divide(a, b)
+T Divide a by b without *, / and %. Cut off the part after the point. Stay inside 32 bits.
+I How often does the small bucket fit into the big one? Use bigger buckets first: 1, 2, 4, 8 … times the small one.
+K Double the bucket while it fits. Take it away. Start again.
+O log² n | 1
+def divide(a, b):
+    minus = (a < 0) != (b < 0)
+    a, b = abs(a), abs(b)
+    out = 0
+    while a >= b:  # Does {b} still fit into {a}?
+        bucket, times = b, 1
+        while bucket + bucket <= a:  # Does the double bucket ({bucket + bucket}) fit too?
+            bucket += bucket
+            times += times
+        a -= bucket  # Take {bucket} away ({times} times {b}). {a} is left.
+        out += times  # The answer so far: {out}.
+    if minus:
+        out = -out
+    return max(-2**31, min(2**31 - 1, out))
+t 10, 3 => 3
+t 7, -3 => -2
+t -2147483648, -1 => 2147483647
+a 43, 3
+g (ri(-500,500), pick([-7,-3,-1,1,2,3,9]))
+b int(a/b)
+
+=== 260 | single_number(nums) | c=sorted
+T All numbers are there twice, only two different ones are there once. Which two?
+I XOR of all gives a mix of the two. Find one light where they differ. This light splits all numbers into two groups, with one single number in each.
+K Mix all, take one differing bit, split by this bit.
+O n | 1
+def single_number(nums):
+    mix = 0
+    for x in nums:
+        mix ^= x  # Pairs cancel out. The mix is {mix}.
+    bit = mix & -mix  # A light where the two differ: {bit}.
+    a = b = 0
+    for x in nums:
+        if x & bit:  # Does {x} have this light on ({x & bit})?
+            a ^= x  # Group one: {a}.
+        else:
+            b ^= x  # Group two: {b}.
+    return [a, b]
+P bits:mix,bit,x,a,b
+t [1,2,1,3,2,5] => [3,5]
+t [-1,0] => [-1,0]
+t [0,1]
+g (lambda v: (R.sample(v[2:]*2+v[:2],2*len(v)-2),))(U(2,5,0,20))
+b [x for x in nums if nums.count(x)==1]
+
+=== 2429 | minimize_xor(num1, num2)
+T Find a number with as many 1-bits as num2, so that number XOR num1 is as small as possible.
+I You may place k lights. Put them first on the most expensive places where num1 has a light, and the rest on the cheapest free places.
+K First keep the highest 1s of num1. Extra lights go to the lowest 0s.
+O 32 | 1
+def minimize_xor(num1, num2):
+    k = bin(num2).count("1")  # We need {k} light(s).
+    out = 0
+    for i in range(31, -1, -1):
+        if k > 0 and num1 >> i & 1:  # Are lights left ({k}), and does num1 have light {i}?
+            out |= 1 << i  # Take light {i}: {bin(out)}.
+            k -= 1
+    for i in range(32):
+        if k > 0 and not out >> i & 1:  # Are lights left ({k}), and is place {i} free?
+            out |= 1 << i  # Put a light on the cheap place {i}: {bin(out)}.
+            k -= 1
+    return out
+P bits:num1,num2,out
+t 3, 5 => 3
+t 1, 12 => 3
+t 25, 72 => 24
+g (ri(1,60), ri(1,60))
+b min((x for x in range(130) if bin(x).count('1')==bin(num2).count('1')),key=lambda x:x^num1)
+
+=== 137 | single_number(nums)
+T Every number is there three times, only one is there once. Which one?
+I Count each light by itself. If the count is not in the 3 times table, the single number has this light on.
+K For each of 32 bits: count % 3.
+O 32 × n | 1
+def single_number(nums):
+    out = 0
+    for i in range(32):
+        on = sum(x >> i & 1 for x in nums)  # Light {i} is on in {on} number(s).
+        if on % 3:  # Is a rest left when you divide {on} by 3?
+            out |= 1 << i  # The single number has light {i}: {out}.
+    return out - 2**32 if out >= 2**31 else out  # Light 31 means a minus number.
+P bits:out
+t [2,2,3,2] => 3
+t [0,1,0,1,0,1,99] => 99
+t [-2,-2,1,1,4,1,4,4,-4,-2] => -4
+g (lambda v: (R.sample(v[1:]*3+v[:1],3*len(v)-2),))(U(1,4,-10,15))
+b next(x for x in nums if nums.count(x)==1)
+
+=== 56 | merge(intervals)
+T Each pair is [start, end]. Join all pairs that overlap or touch.
+I Mark your holidays in a calendar with a pen. Where two marks overlap, there is only one long mark.
+K Sort by start. Overlap: make the last one longer. Else: new one.
+O n log n | n
+def merge(intervals):
+    intervals.sort()  # Sort by start: {intervals}.
+    out = [intervals[0]]
+    for start, end in intervals[1:]:
+        if start <= out[-1][1]:  # Does [{start}, {end}] start before {out[-1]} ends?
+            out[-1][1] = max(out[-1][1], end)  # Make the last one longer: {out[-1]}.
+        else:
+            out.append([start, end])  # A gap. Start a new one.
+    return out
+P spans:intervals spans:out
+t [[1,3],[2,6],[8,10],[15,18]] => [[1,6],[8,10],[15,18]]
+t [[1,4],[4,5]] => [[1,5]]
+t [[1,4],[0,4]] => [[0,4]]
+t [[4,7]]
+g ([(lambda a: [a, a+ri(0,5)])(ri(0,15)) for _ in range(ri(1,6))],)
+B def brute(iv):
+    iv = [x[:] for x in iv]
+    while True:
+        for a, b in it.combinations(iv, 2):
+            if a[0] <= b[1] and b[0] <= a[1]: iv.remove(a); iv.remove(b); iv.append([min(a[0], b[0]), max(a[1], b[1])]); break
+        else: return sorted(iv)
+
+=== 435 | erase_overlap_intervals(intervals)
+T How many pairs must go at least, so that the rest do not overlap? Touching is fine.
+I One room, many meetings: always take the meeting that ends first. It leaves the most room for the others.
+K Sort by END. Overlap: throw it out.
+O n log n | 1
+def erase_overlap_intervals(intervals):
+    intervals.sort(key=lambda x: x[1])  # Sort by end: {intervals}.
+    free = float("-inf")
+    out = 0
+    for start, end in intervals:
+        if start >= free:  # Does [{start}, {end}] start when the room is free (from {free})?
+            free = end  # Take it. The room is free again from {end}.
+        else:
+            out += 1  # Throw it out. That makes {out}.
+    return out
+P spans:intervals
+t [[1,2],[2,3],[3,4],[1,3]] => 1
+t [[1,2],[1,2],[1,2]] => 2
+t [[1,2],[2,3]] => 0
+g ([(lambda a: [a, a+ri(1,5)])(ri(0,12)) for _ in range(ri(1,6))],)
+b min(len(intervals)-len(c) for k in range(len(intervals)+1) for c in it.combinations(intervals,k) if all(a[1]<=b[0] or b[1]<=a[0] for a,b in it.combinations(c,2)))
+
+=== 57 | insert(intervals, new)
+T The pairs are sorted and do not overlap. Put a new pair in and join what overlaps.
+I A new sofa goes into a row: everything before stays, everything it touches melts together, everything after stays.
+K Three parts: before, overlapping (min, max), after.
+O n | n
+def insert(intervals, new):
+    out = []
+    for start, end in intervals:
+        if end < new[0]:  # Is [{start}, {end}] completely before {new}?
+            out.append([start, end])
+        elif start > new[1]:  # Is [{start}, {end}] completely after {new}?
+            out.append(new)
+            new = [start, end]  # Carry this one on.
+        else:
+            new = [min(start, new[0]), max(end, new[1])]  # They overlap. Together: {new}.
+    out.append(new)
+    return out
+P spans:intervals
+t [[1,3],[6,9]], [2,5] => [[1,5],[6,9]]
+t [[1,2],[3,5],[6,7],[8,10],[12,16]], [4,8] => [[1,2],[3,10],[12,16]]
+t [], [5,7] => [[5,7]]
+g (lambda s: ([list(x) for x in zip(s[::2],s[1::2])], (lambda a:[a,a+ri(0,6)])(ri(0,18))))(sorted(R.sample(range(20),2*ri(0,4))))
+B def brute(iv, n):
+    iv = iv + [n]
+    while True:
+        for a, b in it.combinations(iv, 2):
+            if a[0] <= b[1] and b[0] <= a[1]: iv = [x for x in iv if x is not a and x is not b] + [[min(a[0], b[0]), max(a[1], b[1])]]; break
+        else: return sorted(iv)
+
+=== 252 | can_attend_meetings(intervals)
+T Each pair is a meeting [start, end]. Can one person go to all of them?
+I Look into your diary, sorted by time: does a meeting start before the one before it ends?
+K Sort by start. Compare neighbours.
+O n log n | 1
+def can_attend_meetings(intervals):
+    intervals.sort()  # Sort by start: {intervals}.
+    for i in range(1, len(intervals)):
+        if intervals[i][0] < intervals[i - 1][1]:  # Does {intervals[i]} start before {intervals[i - 1]} ends?
+            return False
+    return True
+P spans:intervals
+t [[0,30],[5,10],[15,20]] => False
+t [[7,10],[2,4]] => True
+t []
+g ([(lambda a: [a, a+ri(1,4)])(ri(0,25)) for _ in range(ri(0,5))],)
+b all(a[1]<=b[0] or b[1]<=a[0] for a,b in it.combinations(intervals,2))
+
+=== 253 | min_meeting_rooms(intervals)
+T Each pair is a meeting [start, end]. How many rooms do you need at least?
+I Stand at the door of a hotel: count +1 when someone comes, −1 when someone leaves. What was the highest number?
+K Sort starts and ends. Start before the next end: one more room.
+O n log n | n
+def min_meeting_rooms(intervals):
+    starts = sorted(s for s, e in intervals)  # All starts in order: {starts}.
+    ends = sorted(e for s, e in intervals)  # All ends in order: {ends}.
+    rooms = 0
+    j = 0
+    for s in starts:
+        if s < ends[j]:  # Does this meeting start at {s}, before a room is free (at {ends[j]})?
+            rooms += 1  # Open one more room: {rooms}.
+        else:
+            j += 1  # Use the room that is free.
+    return rooms
+P spans:intervals ptr:ends:j
+t [[0,30],[5,10],[15,20]] => 2
+t [[7,10],[2,4]] => 1
+t [[1,5]]
+g ([(lambda a: [a, a+ri(1,6)])(ri(0,12)) for _ in range(ri(1,7))],)
+b max(sum(a<=t<b for a,b in intervals) for t in range(20))
+
+=== 1851 | min_interval(intervals, queries)
+T For every number in queries: how long is the shortest pair [start, end] that contains it (end − start + 1)? None: −1.
+I Ask the questions in order of size. All tables that are already open wait in a heap, the shortest in front. Closed tables are thrown away.
+K Sort both. Heap with (length, end).
+O (n + q) log n | n + q
+from heapq import heappush, heappop
+def min_interval(intervals, queries):
+    intervals.sort()  # Sort by start: {intervals}.
+    answer = {}
+    heap = []
+    i = 0
+    for q in sorted(queries):
+        while i < len(intervals) and intervals[i][0] <= q:  # Is there a pair that starts at {q} or before?
+            a, b = intervals[i]
+            heappush(heap, (b - a + 1, b))  # [{a}, {b}] has the length {b - a + 1}.
+            i += 1
+        while heap and heap[0][1] < q:  # Does the shortest one end before {q}?
+            heappop(heap)
+        answer[q] = heap[0][0] if heap else -1  # For {q} the shortest length is {answer[q]}.
+    return [answer[q] for q in queries]
+P spans:intervals
+t [[1,4],[2,4],[3,6],[4,4]], [2,3,4,5] => [3,3,1,4]
+t [[2,3],[2,5],[1,8],[20,25]], [2,19,5,22] => [2,-1,4,6]
+t [[1,1]], [2]
+g ([(lambda a: [a, a+ri(0,6)])(ri(0,12)) for _ in range(ri(1,6))], L(1,5,0,18))
+b [min([b-a+1 for a,b in intervals if a<=q<=b],default=-1) for q in queries]
+
+=== 55 | can_jump(nums)
+T nums[i] says how far you can jump from place i at most. Can you reach the last place?
+I Stepping stones over a river: remember the farthest stone you can reach. If you stand beyond it, you are in the water.
+K Carry the farthest place. i > far means: stuck.
+O n | 1
+def can_jump(nums):
+    far = 0
+    for i, x in enumerate(nums):
+        if i > far:  # Is place {i} farther than we can reach ({far})?
+            return False
+        far = max(far, i + x)  # From {i} we reach {i + x}. Farthest: {far}.
+    return True
+P bars:nums
+t [2,3,1,1,4] => True
+t [3,2,1,0,4] => False
+t [0]
+g (L(1,8,0,3),)
+B def brute(a):
+    S = {0}; L = [0]
+    for i in L:
+        for j in range(i+1, min(len(a), i+a[i]+1)):
+            if j not in S: S.add(j); L.append(j)
+    return len(a)-1 in S
+
+=== 45 | jump(nums)
+T nums[i] says how far you can jump from place i at most. You can surely reach the end. How many jumps do you need at least?
+I Waves: with one jump you reach all places up to here, with two jumps all places up to there. When the wave ends, take one more jump.
+K At the end of the wave: jumps + 1, new end = farthest.
+O n | 1
+def jump(nums):
+    jumps = end = far = 0
+    for i in range(len(nums) - 1):
+        far = max(far, i + nums[i])  # From {i} we reach {i + nums[i]}. Farthest: {far}.
+        if i == end:  # Does the wave end here, at place {end}?
+            jumps += 1
+            end = far  # Jump number {jumps}. The next wave goes to place {end}.
+    return jumps
+P bars:nums ptr:nums:end
+t [2,3,1,1,4] => 2
+t [2,3,0,1,4] => 2
+t [0]
+g (L(1,8,1,3),)
+B def brute(a):
+    d = {0: 0}; L = [0]
+    for i in L:
+        for j in range(i+1, min(len(a), i+a[i]+1)):
+            if j not in d: d[j] = d[i] + 1; L.append(j)
+    return d[len(a)-1]
+
+=== 134 | can_complete_circuit(gas, cost)
+T Petrol stations in a circle: at i you get gas[i], the way to the next one costs cost[i]. Where can you start and drive all around? Not possible: −1.
+I If the tank is empty on the way from A to C, no station between A and C is a good start either. So start new after C.
+K Total < 0: impossible. Tank < 0: start at the next station.
+O n | 1
+def can_complete_circuit(gas, cost):
+    if sum(gas) < sum(cost):  # Is there less petrol ({sum(gas)}) than we need ({sum(cost)})?
+        return -1
+    start = tank = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]  # Fill {gas[i]}, drive for {cost[i]}. Tank: {tank}.
+        if tank < 0:  # Is the tank below 0?
+            start = i + 1  # Try station {start} as the start.
+            tank = 0
+    return start
+t [1,2,3,4,5], [3,4,5,1,2] => 3
+t [2,3,4], [3,4,3] => -1
+t [5], [4]
+V def valid(args, got, want):
+    g, c = args; n = len(g)
+    if want == -1: return got == -1
+    t = 0
+    for k in range(n):
+        t += g[(got+k)%n] - c[(got+k)%n]
+        if t < 0: return False
+    return 0 <= got < n
+g (lambda n: ([ri(0,6) for _ in range(n)], [ri(0,6) for _ in range(n)]))(ri(1,6))
+b next((s for s in range(len(gas)) if all(sum(gas[(s+j)%len(gas)]-cost[(s+j)%len(gas)] for j in range(k+1))>=0 for k in range(len(gas)))),-1)
+
+=== 846 | is_n_straight_hand(hand, size)
+T Can you split the cards into groups of size cards that follow each other (like 3, 4, 5)?
+I Always begin with the smallest card: it can only be the first card of a group.
+K Count. Smallest first. Take x, x + 1, … and count down.
+O n log n | n
+def is_n_straight_hand(hand, size):
+    count = {}
+    for c in hand:
+        count[c] = count.get(c, 0) + 1
+    for c in sorted(count):
+        while count[c] > 0:  # Is a card {c} left ({count[c]})?
+            for x in range(c, c + size):
+                if count.get(x, 0) == 0:  # Is card {x} missing?
+                    return False
+                count[x] -= 1  # Take one {x}.
+    return True
+t [1,2,3,6,2,3,4,7,8], 3 => True
+t [1,2,3,4,5], 4 => False
+t [5], 1
+a [1,2,3,2,3,4], 3
+g (pick([(L(1,6,1,5),ri(1,3)), (lambda s: (R.sample([a+i for a in L(1,3,1,5) for i in range(1)]*1,1),1))(0), (lambda L0: ([a+i for a in L0 for i in range(2)],2))(L(1,3,1,5))]))
+B def brute(h, k):
+    h = sorted(h)
+    while h:
+        for x in range(h[0], h[0]+k):
+            if x not in h: return False
+            h.remove(x)
+    return True
+
+=== 455 | find_content_children(greed, cookies)
+T Child i is happy with a cookie of size greed[i] or bigger. One cookie per child. How many children can be happy?
+I Give the smallest cookie that is big enough to the child that wants the least.
+K Sort both. Cookie fits: next child. Always next cookie.
+O n log n | 1
+def find_content_children(greed, cookies):
+    greed.sort()
+    cookies.sort()  # Both lists are sorted now.
+    child = 0
+    for c in cookies:
+        if child < len(greed) and c >= greed[child]:  # Is the cookie {c} big enough for child {child}?
+            child += 1  # Happy! That makes {child}.
+    return child
+P ptr:greed:child
+t [1,2,3], [1,1] => 1
+t [1,2], [1,2,3] => 2
+t [5], []
+g (L(1,5,1,6), L(0,5,1,6))
+b max(k for k in range(min(len(greed),len(cookies))+1) if all(a<=b for a,b in zip(sorted(greed)[:k],sorted(cookies)[len(cookies)-k:])))
+
+=== 31 | next_permutation(nums) | r=arg0
+T Which order of the same numbers comes next (the next bigger number)? After the biggest one comes the smallest. Change the list itself.
+I A counter: from the right, find the first digit that can grow. Swap it with the next bigger one, and make the rest as small as possible.
+K Find the drop from the right, swap with the next bigger, turn the rest around.
+O n | 1
+def next_permutation(nums):
+    i = len(nums) - 2
+    while i >= 0 and nums[i] >= nums[i + 1]:  # Does it not go up from place {i} to {i + 1}?
+        i -= 1
+    if i >= 0:  # Is there a place that can grow ({i})?
+        j = len(nums) - 1
+        while nums[j] <= nums[i]:  # Is {nums[j]} not bigger than {nums[i]}?
+            j -= 1
+        nums[i], nums[j] = nums[j], nums[i]
+    nums[i + 1:] = nums[i + 1:][::-1]  # Turn everything behind place {i} around: {nums}.
+t [1,2,3] => [1,3,2]
+t [3,2,1] => [1,2,3]
+t [1,1,5] => [1,5,1]
+a [1,3,5,4,2]
+g (L(1,6,0,5),)
+b (lambda P: list(P[(P.index(tuple(nums))+1)%len(P)]))(sorted(set(it.permutations(nums))))
+
+=== 1899 | merge_triplets(triplets, target)
+T You may join triplets by taking the biggest number at each of the three places. Can you get exactly target?
+I Mix juice: a bottle with too much of anything spoils the mix. Use all the others.
+K Skip triplets that are too big somewhere. Do the others reach all three places?
+O n | 1
+def merge_triplets(triplets, target):
+    found = set()
+    for t in triplets:
+        if t[0] > target[0] or t[1] > target[1] or t[2] > target[2]:  # Is {t} too big somewhere?
+            continue
+        for i in range(3):
+            if t[i] == target[i]:  # Does {t} reach the goal at place {i}?
+                found.add(i)
+    return len(found) == 3  # Are all three places reached?
+t [[2,5,3],[1,8,4],[1,7,5]], [2,7,5] => True
+t [[3,4,5],[4,5,6]], [3,2,5] => False
+t [[1,1,1]], [1,1,1]
+g ([[ri(1,4) for _ in range(3)] for _ in range(ri(1,5))], [ri(1,4) for _ in range(3)])
+b any([max(t[i] for t in c) for i in range(3)]==target for k in range(1,len(triplets)+1) for c in it.combinations(triplets,k))
+
+=== 763 | partition_labels(s)
+T Cut the text into as many pieces as possible, so that every letter is only in one piece. Give back the lengths.
+I A bus tour: you may only stop when nobody on the bus wants to go further.
+K Last place of each letter. End = the farthest of them. i == end: cut.
+O n | 26
+def partition_labels(s):
+    last = {}
+    for i, ch in enumerate(s):
+        last[ch] = i  # The last {ch} is at place {i}.
+    out = []
+    start = end = 0
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])  # {ch} goes on to place {last[ch]}. The piece must reach {end}.
+        if i == end:  # Is this the end of the piece ({i})?
+            out.append(i - start + 1)
+            start = i + 1
+    return out
+P win:s:start:end
+t "ababcbacadefegdehijhklij" => [9,7,8]
+t "eccbbbbdec" => [10]
+t "a"
+a "ababcdcd"
+g (W(1,9,'abcd'),)
+B def brute(s):
+    o = []; a = 0
+    for i in range(1, len(s)+1):
+        if not set(s[a:i]) & set(s[i:]): o.append(i-a); a = i
+    return o
+
+=== 860 | lemonade_change(bills)
+T A lemonade costs 5. People pay with 5, 10 or 20, one after the other. You start without money. Can you always give the right change?
+I Keep the 5s: they are the most useful. For a 20, give a 10 and a 5 first.
+K 20: first 10 + 5, else 5 + 5 + 5.
+O n | 1
+def lemonade_change(bills):
+    five = ten = 0
+    for b in bills:
+        if b == 5:
+            five += 1
+        elif b == 10:
+            five -= 1
+            ten += 1
+        elif ten > 0:  # Do we have a 10 for the change?
+            ten -= 1
+            five -= 1
+        else:
+            five -= 3  # Give three 5s.
+        if five < 0:  # Did we need a 5 that we do not have?
+            return False
+    return True
+t [5,5,5,10,20] => True
+t [5,5,10,10,20] => False
+t [10]
+g ([pick([5,5,10,20]) for _ in range(ri(1,8))],)
+B def brute(B):
+    S = {(0, 0)}
+    for b in B:
+        N = set()
+        for f, t in S:
+            if b == 5: N.add((f+1, t))
+            elif b == 10 and f: N.add((f-1, t+1))
+            elif b == 20:
+                if f and t: N.add((f-1, t-1))
+                if f > 2: N.add((f-3, t))
+        S = N
+    return bool(S)
+
+=== 1014 | max_score_sightseeing_pair(values)
+T Choose two places i < j. The score is values[i] + values[j] + i − j. What is the biggest score?
+I A sight gets a little less worth with every step you walk away from it. Carry the best one so far.
+K Carry best = values[i] + i. Score = best + values[j] − j.
+O n | 1
+def max_score_sightseeing_pair(values):
+    carry = values[0]
+    best = 0
+    for v in values[1:]:
+        carry -= 1  # One step further: the best sight behind us is worth {carry} now.
+        best = max(best, carry + v)  # With {v}: {carry} + {v} = {carry + v}. Best: {best}.
+        carry = max(carry, v)  # Carry the better one: {carry}.
+    return best
+t [8,1,5,2,6] => 11
+t [1,2] => 2
+g (L(2,8,1,9),)
+b max(values[i]+values[j]+i-j for j in range(len(values)) for i in range(j))
+
+=== 1792 | max_average_ratio(classes, extra) | c=float
+T Each class is [pass, total]. You have extra clever students who surely pass. Put them into classes so that the average pass rate is as high as possible.
+I Every student goes where it helps most right now. After that, the gain of this class is smaller.
+K Heap by gain: (p + 1)/(t + 1) − p/t.
+O extra × log n | n
+from heapq import heapify, heapreplace
+def max_average_ratio(classes, extra):
+    def gain(p, t):
+        return (p + 1) / (t + 1) - p / t
+    heap = [(-gain(p, t), p, t) for p, t in classes]
+    heapify(heap)  # The class with the biggest gain is in front.
+    for _ in range(extra):
+        g, p, t = heap[0]  # The best class now: {p} of {t} pass.
+        heapreplace(heap, (-gain(p + 1, t + 1), p + 1, t + 1))  # One student goes there: {p + 1} of {t + 1}.
+    return sum(p / t for g, p, t in heap) / len(classes)
+P hide:g
+t [[1,2],[3,5],[2,2]], 2 => 0.7833333333
+t [[2,4],[3,9],[4,5],[2,10]], 4 => 0.5348484848
+t [[1,1]], 1
+V def valid(args, got, want): return abs(got - want) < 1e-6
+g ([(lambda t: [ri(1,t),t])(ri(1,6)) for _ in range(ri(1,3))], ri(1,4))
+b max(sum((p+k)/(t+k) for (p,t),k in zip(classes,c))/len(classes) for c in it.product(range(extra+1),repeat=len(classes)) if sum(c)==extra)
+
+=== 646 | find_longest_chain(pairs)
+T Pairs [a, b] and [c, d] can follow each other if b < c. How long is the longest chain?
+I One room, many meetings again: take the one that ends first.
+K Sort by END. Take it if start > last end.
+O n log n | 1
+def find_longest_chain(pairs):
+    pairs.sort(key=lambda p: p[1])  # Sort by end: {pairs}.
+    end = float("-inf")
+    length = 0
+    for a, b in pairs:
+        if a > end:  # Does [{a}, {b}] start after {end}?
+            length += 1  # Take it. The chain has {length} pair(s).
+            end = b
+    return length
+P spans:pairs
+t [[1,2],[2,3],[3,4]] => 2
+t [[1,2],[7,8],[4,5]] => 3
+t [[1,5]]
+g ([(lambda a: [a, a+ri(1,5)])(ri(0,12)) for _ in range(ri(1,6))],)
+b max(k for k in range(1,len(pairs)+1) for c in it.combinations(pairs,k) if all(a[1]<b[0] or b[1]<a[0] for a,b in it.combinations(c,2)))
+
+=== 1423 | max_score(cards, k)
+T Take k cards, each time from the left end or the right end of the row. What is the biggest sum?
+I What you take from the two ends leaves a block in the middle. Or: start with k from the left, then swap one after the other for cards from the right.
+K First k from the left. Then give one back and take one from the right.
+O k | 1
+def max_score(cards, k):
+    s = sum(cards[:k])  # All {k} from the left: {s}.
+    best = s
+    for i in range(1, k + 1):
+        s += cards[-i] - cards[k - i]  # Give {cards[k - i]} back and take {cards[-i]} from the right: {s}.
+        best = max(best, s)  # Best so far: {best}.
+    return best
+t [1,2,3,4,5,6,1], 3 => 12
+t [2,2,2], 2 => 4
+t [9,7,7,9,7,7,9], 7 => 55
+g (lambda a: (a, ri(1,len(a))))(L(1,8,1,9))
+b max(sum(cards[:i])+sum(cards[len(cards)-(k-i):]) for i in range(k+1))
+
+=== 135 | candy(ratings)
+T Children stand in a row. Each gets at least 1 candy. A child with a better rating than its neighbour must get more than that neighbour. How many candies at least?
+I Walk twice: from left to right you only look at the left neighbour, on the way back only at the right one.
+K Two walks. On the way back take the max.
+O n | n
+def candy(ratings):
+    n = len(ratings)
+    c = [1] * n
+    for i in range(1, n):
+        if ratings[i] > ratings[i - 1]:  # Is child {i} ({ratings[i]}) better than the left one ({ratings[i - 1]})?
+            c[i] = c[i - 1] + 1  # It gets one more than the left one: {c[i]}.
+    for i in range(n - 2, -1, -1):
+        if ratings[i] > ratings[i + 1]:  # Is child {i} ({ratings[i]}) better than the right one ({ratings[i + 1]})?
+            c[i] = max(c[i], c[i + 1] + 1)  # It needs more than the right one: {c[i]}.
+    return sum(c)
+P bars:ratings
+t [1,0,2] => 5
+t [1,2,2] => 4
+t [5]
+g (L(1,7,0,5),)
+B def brute(r):
+    c = [1] * len(r); ch = True
+    while ch:
+        ch = False
+        for i in range(len(r)):
+            for j in (i-1, i+1):
+                if 0 <= j < len(r) and r[i] > r[j] and c[i] <= c[j]: c[i] = c[j] + 1; ch = True
+    return sum(c)
+
+=== 875 | min_eating_speed(piles, h)
+T Koko eats bananas. Each hour she takes one pile and eats at most k of it. Which smallest k is enough to finish all piles in h hours?
+I Turn a speed dial: too slow, too slow, fast enough, fast enough … Find the first "fast enough" by halving.
+K Binary search on the ANSWER. Check: sum of ceil(pile / k) ≤ h.
+O n log(max) | 1
+def min_eating_speed(piles, h):
+    left, right = 1, max(piles)  # The answer is between {left} and {right}.
+    while left < right:  # Is there more than one candidate?
+        k = (left + right) // 2  # Try speed {k}.
+        hours = 0
+        for p in piles:
+            hours += (p + k - 1) // k  # A pile of {p} takes {(p + k - 1) // k} hour(s). Together {hours}.
+        if hours <= h:  # Is {hours} at most {h} hours?
+            right = k  # Fast enough. Maybe slower works too.
+        else:
+            left = k + 1  # Too slow.
+    return left
+P range:left:right:k
+t [3,6,7,11], 8 => 4
+t [30,11,23,4,20], 5 => 30
+t [30,11,23,4,20], 6 => 23
+g (lambda a: (a, len(a)+ri(0,6)))(L(1,5,1,15))
+b next(k for k in range(1,99) if sum(math.ceil(p/k) for p in piles)<=h)
+
+=== 1011 | ship_within_days(weights, days)
+T Parcels go onto a ship in this order. Every day the ship drives once and carries at most c. Which smallest c is enough for all parcels in the given days?
+I Guess the size of the ship, and load it in your head: how many days does it take?
+K Binary search from the heaviest parcel to the sum of all.
+O n log(sum) | 1
+def ship_within_days(weights, days):
+    left, right = max(weights), sum(weights)  # The answer is between {left} and {right}.
+    while left < right:  # Is there more than one candidate?
+        size = (left + right) // 2  # Try a ship for {size}.
+        need, load = 1, 0
+        for w in weights:
+            if load + w > size:  # Is {load} + {w} too much for the ship?
+                need += 1  # Take it on the next day. Days: {need}.
+                load = 0
+            load += w
+        if need <= days:  # Are {need} days fine?
+            right = size
+        else:
+            left = size + 1
+    return left
+P range:left:right:size
+t [1,2,3,4,5,6,7,8,9,10], 5 => 15
+t [3,2,2,4,1,4], 3 => 6
+t [1,2,3,1,1], 4 => 3
+a [3,2,2,4], 2
+g (lambda a: (a, ri(1,len(a))))(L(1,7,1,9))
+b min(max(sum(weights[a:b]) for a,b in zip((0,)+c,c+(len(weights),))) for k in range(days) for c in it.combinations(range(1,len(weights)),k))
+
+=== 1283 | smallest_divisor(nums, limit)
+T Divide every number by d and round up. The sum must be at most limit. Which is the smallest d?
+I The bigger the knife d, the fewer pieces. Find the smallest knife that gives few enough pieces.
+K Binary search on d. Check the sum of ceil(x / d).
+O n log(max) | 1
+def smallest_divisor(nums, limit):
+    left, right = 1, max(nums)  # The answer is between {left} and {right}.
+    while left < right:  # Is there more than one candidate?
+        d = (left + right) // 2  # Try {d}.
+        total = 0
+        for x in nums:
+            total += (x + d - 1) // d  # {x} ÷ {d}, rounded up, is {(x + d - 1) // d}. Sum: {total}.
+        if total <= limit:  # Is {total} at most {limit}?
+            right = d
+        else:
+            left = d + 1
+    return left
+P range:left:right:d
+t [1,2,5,9], 6 => 5
+t [44,22,33,11,1], 5 => 44
+t [7], 1
+g (lambda a: (a, len(a)+ri(0,8)))(L(1,5,1,15))
+b next(d for d in range(1,99) if sum(math.ceil(x/d) for x in nums)<=limit)
+
+=== 1760 | minimum_size(nums, ops)
+T Bags with balls. In one step you split a bag into two. You have ops steps. How small can the biggest bag get?
+I Guess a size: how many cuts does every bag need to get down to this size?
+K Cuts for a bag: (x − 1) // size. Binary search on size.
+O n log(max) | 1
+def minimum_size(nums, ops):
+    left, right = 1, max(nums)  # The answer is between {left} and {right}.
+    while left < right:  # Is there more than one candidate?
+        size = (left + right) // 2  # Try: no bag bigger than {size}.
+        cuts = 0
+        for x in nums:
+            cuts += (x - 1) // size  # A bag with {x} needs {(x - 1) // size} cut(s). Together {cuts}.
+        if cuts <= ops:  # Is {cuts} at most {ops}?
+            right = size
+        else:
+            left = size + 1
+    return left
+P range:left:right:size
+t [9], 2 => 3
+t [2,4,8,2], 4 => 2
+t [1], 3
+g (L(1,4,1,12), ri(1,6))
+B def brute(nums, ops):
+    from heapq import heappush, heappop
+    b = max(nums)
+    for s in range(1, b + 1):
+        c, L = 0, list(nums)
+        while L:
+            x = L.pop()
+            if x > s: c += 1; L += [x - s]
+        if c <= ops: return s
+
+=== 1482 | min_days(bloom, m, k)
+T Flower i opens on day bloom[i]. You need m bouquets, each of k flowers that stand next to each other. On which day is that possible first? Never: −1.
+I Wait longer, and more flowers are open. Find the first day that is enough.
+K Binary search on the day. Count rows of open flowers.
+O n log(max) | 1
+def min_days(bloom, m, k):
+    if m * k > len(bloom):  # Do we need more flowers ({m * k}) than there are?
+        return -1
+    left, right = min(bloom), max(bloom)  # The answer is between day {left} and day {right}.
+    while left < right:  # Is there more than one candidate?
+        day = (left + right) // 2  # Look at day {day}.
+        made = run = 0
+        for b in bloom:
+            run = run + 1 if b <= day else 0  # Open flowers in a row: {run}.
+            if run == k:  # Is it enough for a bouquet?
+                made += 1
+                run = 0
+        if made >= m:  # Do we have {m} bouquets ({made})?
+            right = day
+        else:
+            left = day + 1
+    return left
+P range:left:right:day
+t [1,10,3,10,2], 3, 1 => 3
+t [1,10,3,10,2], 3, 2 => -1
+t [7,7,7,7,12,7,7], 2, 3 => 12
+a [1,10,3,10,2], 2, 1
+g (L(1,7,1,9), ri(1,3), ri(1,3))
+b next((d for d in range(1,10) if sum(len(r)//k for r in ''.join('x' if b<=d else ' ' for b in bloom).split())>=m),-1)
+
+=== 774 | min_max_gas_dist(stations, k) | c=float
+T Petrol stations stand on a road. Build k new ones so that the biggest gap gets as small as possible. How big is it then?
+I Guess a gap size: how many new stations does every old gap need?
+K Binary search with decimals: stop when right − left is tiny.
+O n × about 30 rounds | 1
+def min_max_gas_dist(stations, k):
+    left, right = 0, stations[-1] - stations[0]
+    while right - left > 1e-7:  # Is the answer not exact enough yet (between {left} and {right})?
+        gap = (left + right) / 2  # Try a gap of {gap}.
+        need = 0
+        for a, b in zip(stations, stations[1:]):
+            need += int((b - a) / gap)  # From {a} to {b} we need {int((b - a) / gap)} new one(s). Together {need}.
+        if need <= k:  # Is {need} at most {k}?
+            right = gap
+        else:
+            left = gap
+    return right
+P range:left:right:gap
+t [1,2,3,4,5,6,7,8,9,10], 9 => 0.5
+t [0,6,12], 1
+a [0,4,10], 1
+V def valid(args, got, want): return abs(got - want) < 1e-5
+g (lambda s: (s, ri(1,4)))(sorted(U(2,4,0,20)))
+b min(max((b-a)/(c+1) for (a,b),c in zip(zip(stations,stations[1:]),p)) for p in it.product(range(k+1),repeat=len(stations)-1) if sum(p)==k)
+
+=== 410 | split_array(nums, k)
+T Cut the list into k parts (next to each other). How small can the biggest sum of a part get?
+I k friends carry books from a shelf, each takes a block. Guess how much one may carry at most, and count the friends you need.
+K Same as "ship in days". Binary search from max to sum.
+O n log(sum) | 1
+def split_array(nums, k):
+    left, right = max(nums), sum(nums)  # The answer is between {left} and {right}.
+    while left < right:  # Is there more than one candidate?
+        limit = (left + right) // 2  # Try: nobody carries more than {limit}.
+        parts, s = 1, 0
+        for x in nums:
+            if s + x > limit:  # Is {s} + {x} too much?
+                parts += 1  # The next friend starts. Parts: {parts}.
+                s = 0
+            s += x
+        if parts <= k:  # Are {parts} parts fine?
+            right = limit
+        else:
+            left = limit + 1
+    return left
+P range:left:right:limit
+t [7,2,5,10,8], 2 => 18
+t [1,2,3,4,5], 2 => 9
+t [1], 1
+g (lambda a: (a, ri(1,len(a))))(L(1,7,1,9))
+b min(max(sum(nums[a:b]) for a,b in zip((0,)+c,c+(len(nums),))) for c in it.combinations(range(1,len(nums)),k-1))
+
+=== 208 | class Trie
+T insert(word) saves a word. search(word): is exactly this word saved? starts_with(text): does a saved word begin with it?
+I A tree of letters, like signposts: words with the same beginning share the same way.
+K Dictionary in a dictionary. "$" marks the end of a word.
+O length of the word | all letters
+class Trie:
+    def __init__(self):
+        self.root = {}
+    def insert(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node:  # Is there no way {ch} yet?
+                node[ch] = {}
+            node = node[ch]  # Go along {ch}.
+        node["$"] = True  # Mark: here a word ends.
+    def walk(self, text):
+        node = self.root
+        for ch in text:
+            if ch not in node:  # Is there no way {ch}?
+                return None
+            node = node[ch]
+        return node
+    def search(self, word):
+        node = self.walk(word)
+        return node is not None and "$" in node
+    def starts_with(self, text):
+        return self.walk(text) is not None
+P trie:root hide:node path:word path:text
+t ["Trie","insert","search","search","starts_with","insert","search"], [[],["apple"],["apple"],["app"],["app"],["app"],["app"]] => [None,None,True,False,True,None,True]
+t ["Trie","search"], [[],["a"]]
+a ["Trie","insert","insert","search","starts_with"], [[],["cat"],["car"],["ca"],["ca"]]
+g (lambda o: (["Trie"]+o,[[]]+[[W(1,3,'ab')] for _ in o]))(["insert","insert"]+[pick(["insert","search","starts_with"]) for _ in range(ri(1,6))])
+B def brute(ops, vals):
+    S = set(); out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'insert': S.add(v[0]); out.append(None)
+        else: out.append(v[0] in S if o == 'search' else any(w.startswith(v[0]) for w in S))
+    return out
+
+=== 212 | find_words(board, words) | c=sorted
+T Which words can you find in the grid? Go from letter to letter, up, down, left or right, and use no cell twice per word.
+I Instead of walking once for every word, you walk once with the tree of all words in your hand.
+K Trie of all words + backtracking. No way in the trie: stop.
+O cells × 4 × 3^(length − 1) | all letters
+def find_words(board, words):
+    root = {}
+    for w in words:
+        node = root
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["$"] = w  # {w} is in the tree of words.
+    out = []
+    def go(r, c, node):
+        if r < 0 or c < 0 or r == len(board) or c == len(board[0]) or board[r][c] not in node:  # Are we outside, or does no word go on here?
+            return
+        ch = board[r][c]
+        node = node[ch]
+        if "$" in node:  # Does a word end at {ch}?
+            out.append(node.pop("$"))  # Found: {out[-1]}.
+        board[r][c] = "#"  # Mark the cell.
+        go(r + 1, c, node)
+        go(r - 1, c, node)
+        go(r, c + 1, node)
+        go(r, c - 1, node)
+        board[r][c] = ch  # Wipe the mark away.
+    for r in range(len(board)):
+        for c in range(len(board[0])):
+            go(r, c, root)
+    return out
+P trie:root hide:node cell:board:r:c
+t [["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]], ["oath","pea","eat","rain"] => ["oath","eat"]
+t [["a","b"],["c","d"]], ["abcb"] => []
+a [["c","a"],["r","t"]], ["cat","car"]
+g (G(3,3,"ab"), sorted(set(W(1,4,'ab') for _ in range(4))))
+B def brute(b, words):
+    def has(w):
+        L = [[(r, c)] for r in range(len(b)) for c in range(len(b[0])) if b[r][c] == w[0]]
+        for ch in w[1:]: L = [p + [(r, c)] for p in L for r, c in ((p[-1][0]+1, p[-1][1]), (p[-1][0]-1, p[-1][1]), (p[-1][0], p[-1][1]+1), (p[-1][0], p[-1][1]-1)) if 0 <= r < len(b) and 0 <= c < len(b[0]) and (r, c) not in p and b[r][c] == ch]
+        return bool(L)
+    return [w for w in words if has(w)]
+
+=== 211 | class WordDictionary
+T add_word(word) saves a word. search(word): is it saved? A dot "." can be any letter.
+I Signposts again. At a dot you do not know the way, so you try all of them.
+K Trie. Letter: one way. Dot: try every child.
+O length, with dots up to 26^dots | all letters
+class WordDictionary:
+    def __init__(self):
+        self.root = {}
+    def add_word(self, word):
+        node = self.root
+        for ch in word:
+            if ch not in node:  # Is there no way {ch} yet?
+                node[ch] = {}
+            node = node[ch]
+        node["$"] = True  # Mark: here a word ends.
+    def search(self, word):
+        nodes = [self.root]
+        for ch in word:
+            after = []
+            for node in nodes:
+                for k, child in node.items():
+                    if k != "$" and ch in (k, "."):  # Does the way {k} fit to {ch}?
+                        after.append(child)
+            nodes = after  # After {ch} there are {len(nodes)} place(s) where we can be.
+        return any("$" in node for node in nodes)
+P trie:root hide:node,nodes,after,child
+t ["WordDictionary","add_word","add_word","add_word","search","search","search","search"], [[],["bad"],["dad"],["mad"],["pad"],["bad"],[".ad"],["b.."]] => [None,None,None,None,False,True,True,True]
+t ["WordDictionary","search"], [[],["a"]]
+a ["WordDictionary","add_word","add_word","search"], [[],["bad"],["bat"],["b.t"]]
+g (lambda o: (["WordDictionary"]+o,[[]]+[[W(1,3,'ab') if x=="add_word" else W(1,3,'ab.')] for x in o]))(["add_word","add_word"]+[pick(["add_word","search"]) for _ in range(ri(1,6))])
+B def brute(ops, vals):
+    S = set(); out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'add_word': S.add(v[0]); out.append(None)
+        else: out.append(any(re.fullmatch(v[0], w) for w in S))
+    return out
+
+=== 1858 | longest_word(words)
+T Find the longest word whose every beginning is also in the list ("a", "ap", "app" …). With a tie, the first one in the alphabet. None: "".
+I Climb a ladder: you can only stand on a step if all steps below are there.
+K Sort. A word is fine if it has 1 letter, or if the word without its last letter is fine.
+O n log n × length | all letters
+def longest_word(words):
+    good = {""}
+    best = ""
+    for w in sorted(words):
+        if w[:-1] in good:  # Is {w} without its last letter a good word?
+            good.add(w)
+            if len(w) > len(best):  # Is {w} longer than {best}?
+                best = w
+    return best
+t ["k","ki","kir","kira","kiran"] => "kiran"
+t ["a","banana","app","appl","ap","apply","apple"] => "apple"
+t ["abc","bc","ab","qwe"] => ""
+g (sorted(set(W(1,4,'ab') for _ in range(ri(1,8)))),)
+b min((w for w in words if all(w[:i] in words for i in range(1,len(w)))),key=lambda w:(-len(w),w),default='')
+
+=== 421 | find_maximum_xor(nums)
+T Take two numbers of the list. What is the biggest value of a XOR b?
+I XOR gives 1 where two lights are different. So go through a tree of lights and always try the opposite way.
+K Trie of bits, from the highest bit. Take the other way if it exists.
+O n × bits | n × bits
+def find_maximum_xor(nums):
+    bits = max(nums).bit_length()  # The biggest number needs {bits} bit(s).
+    root = {}
+    best = 0
+    for x in nums:
+        node = root
+        for i in range(bits - 1, -1, -1):
+            node = node.setdefault(str(x >> i & 1), {})
+        node = root  # {x} is in the tree. Now look for its best partner.
+        value = 0
+        for i in range(bits - 1, -1, -1):
+            b = x >> i & 1
+            other = str(1 - b)
+            if other in node:  # Bit {i} of {x} is {b}. Is there a way with {other}?
+                value |= 1 << i  # They differ here. Value: {value}.
+                node = node[other]
+            else:
+                node = node[str(b)]
+        best = max(best, value)  # The best partner of {x} gives {value}. Best: {best}.
+    return best
+P trie:root hide:node
+t [3,10,5,25,2,8] => 28
+t [14,70,53,83,49,91,36,80,92,51,66,70] => 127
+t [0]
+a [3,5,2]
+g (L(1,7,0,31),)
+b max(a^b for a in nums for b in nums)
+
+=== 1698 | count_distinct(s)
+T How many different parts (next to each other) does the text have?
+I Put every ending of the text into a tree of letters. Each new node is one new part.
+K Trie of all endings. Count the new nodes.
+O n² | n²
+def count_distinct(s):
+    root = {}
+    count = 0
+    for i in range(len(s)):  # Take the ending from place {i}.
+        node = root
+        for ch in s[i:]:
+            if ch not in node:  # Is {ch} a new way here?
+                node[ch] = {}
+                count += 1  # One new part. That makes {count}.
+            node = node[ch]
+    return count
+P trie:root hide:node ptr:s:i
+t "aabbaba" => 21
+t "abcdefg" => 28
+t "a"
+a "aab"
+g (W(1,8,'ab'),)
+b len({s[i:j] for i in range(len(s)) for j in range(i+1,len(s)+1)})
+
+=== 1233 | remove_subfolders(folders) | c=sorted
+T Remove every folder that lies inside another folder of the list. "/a/b" lies inside "/a".
+I Sort the addresses: a house and all its rooms stand directly behind each other.
+K Sort. Skip a folder that starts with the last kept one + "/".
+O n log n | n
+def remove_subfolders(folders):
+    folders.sort()  # Sort first: {folders}.
+    out = []
+    for f in folders:
+        if not out or not f.startswith(out[-1] + "/"):  # Is {f} not inside the last folder we kept?
+            out.append(f)
+    return out
+t ["/a","/a/b","/c/d","/c/d/e","/c/f"] => ["/a","/c/d","/c/f"]
+t ["/a","/a/b/c","/a/b/d"] => ["/a"]
+t ["/a/b/c","/a/b/ca","/a/b/d"] => ["/a/b/c","/a/b/ca","/a/b/d"]
+g (sorted({''.join('/'+W(1,2,'ab') for _ in range(ri(1,3))) for _ in range(ri(1,6))}),)
+b [f for f in folders if not any(f.startswith(g+'/') for g in folders)]
+
+=== 1707 | maximize_xor(nums, queries)
+T For every question [x, m]: what is the biggest x XOR n, if you may only use numbers n ≤ m from the list? None: −1.
+I Ask the questions in order of m. Before each one, let the allowed numbers into the tree of lights.
+K Sort by m, trie of bits, opposite way.
+O (n + q) × bits | n × bits
+def maximize_xor(nums, queries):
+    nums.sort()  # Sort the numbers: {nums}.
+    bits = max(nums + [x for x, m in queries]).bit_length() or 1
+    root = {}
+    out = [-1] * len(queries)
+    i = 0
+    for q in sorted(range(len(queries)), key=lambda q: queries[q][1]):
+        x, m = queries[q]  # Question {q}: partner for {x}, at most {m}.
+        while i < len(nums) and nums[i] <= m:  # May the next number come in?
+            node = root
+            for b in range(bits - 1, -1, -1):
+                node = node.setdefault(str(nums[i] >> b & 1), {})
+            i += 1  # {nums[i - 1]} is in the tree now.
+        if root:  # Is there a number in the tree?
+            node, value = root, 0
+            for b in range(bits - 1, -1, -1):
+                bit = x >> b & 1
+                if str(1 - bit) in node:  # Bit {b} of {x} is {bit}. Is the opposite way there?
+                    value |= 1 << b
+                    bit = 1 - bit
+                node = node[str(bit)]
+            out[q] = value  # The answer for question {q} is {value}.
+    return out
+P trie:root hide:node
+t [0,1,2,3,4], [[3,1],[1,3],[5,6]] => [3,3,7]
+t [5,2,4,6,6,3], [[12,4],[8,1],[6,3]] => [15,-1,5]
+t [0], [[0,0]]
+a [1,2,4], [[3,2],[5,4]]
+g (L(1,6,0,15), [[ri(0,15),ri(0,15)] for _ in range(ri(1,4))])
+b [max([x^n for n in nums if n<=m],default=-1) for x,m in queries]
+
+=== 327 | count_range_sum(nums, lower, upper)
+T How many parts (next to each other) have a sum between lower and upper?
+I Distance signs on a road: for every sign, count the earlier signs that lie in the right distance. A sorted row makes counting fast.
+K Prefix sums + sorted list: count old sums between s − upper and s − lower.
+O n log n searches | n
+from bisect import bisect_left, bisect_right, insort
+def count_range_sum(nums, lower, upper):
+    sums = [0]
+    s = total = 0
+    for x in nums:
+        s += x  # The sum so far is {s}.
+        a = bisect_left(sums, s - upper)
+        b = bisect_right(sums, s - lower)  # Old sums from {s - upper} to {s - lower}: {b - a}.
+        total += b - a
+        insort(sums, s)  # Put {s} into the sorted row: {sums}.
+    return total
+t [-2,5,-1], -2, 2 => 3
+t [0], 0, 0 => 1
+t [1,2], 5, 9
+g (lambda a,l: (a,l,l+ri(0,5)))(L(1,8,-4,4),ri(-5,4))
+b sum(lower<=sum(nums[i:j])<=upper for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 1649 | create_sorted_array(instructions)
+T Put the numbers one by one into a sorted row. Each costs the smaller one of: how many smaller numbers are there, how many bigger ones. What is the total cost?
+I You squeeze into a sorted line and choose the side where fewer people must move.
+K Sorted list + two binary searches (or a Fenwick / segment tree for a big input).
+O n log n searches | n
+from bisect import bisect_left, bisect_right
+def create_sorted_array(instructions):
+    row = []
+    cost = 0
+    for x in instructions:
+        smaller = bisect_left(row, x)
+        bigger = len(row) - bisect_right(row, x)  # {smaller} smaller and {bigger} bigger than {x}.
+        cost += min(smaller, bigger)  # Cost so far: {cost}.
+        row.insert(smaller, x)  # Put {x} into the row.
+    return cost % (10**9 + 7)
+t [1,5,6,2] => 1
+t [1,2,3,6,5,4] => 3
+t [1,3,3,3,2,4,2,1,2] => 4
+g (L(1,9,1,6),)
+b sum(min(sum(y<x for y in instructions[:i]),sum(y>x for y in instructions[:i])) for i,x in enumerate(instructions))

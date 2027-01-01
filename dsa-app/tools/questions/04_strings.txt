@@ -1,0 +1,430 @@
+=== 242 | is_anagram(s, t)
+T Do both words have the same letters, each equally often?
+I Scrabble tiles: build the first word, then try to lay the second word with exactly the same tiles.
+K Count up with the first word, count down with the second. All must be 0.
+O n | different letters
+def is_anagram(s, t):
+    count = {}
+    for ch in s:
+        count[ch] = count.get(ch, 0) + 1  # One more tile {ch}: {count[ch]}.
+    for ch in t:
+        count[ch] = count.get(ch, 0) - 1  # Use one tile {ch}: {count[ch]} left.
+    return all(n == 0 for n in count.values())  # Is every count 0?
+t "listen", "silent" => True
+t "rat", "car" => False
+t "a", "a"
+t "aab", "ab"
+t "ab", "aab"
+g (lambda s: (s, pick([''.join(R.sample(s,len(s))), W(1,5)])))(W(1,5))
+b sorted(s)==sorted(t)
+
+=== 5 | longest_palindrome(s)
+T Find the longest part of the text that reads the same from both sides.
+I Drop a stone into water: the circle grows from the middle to both sides, as long as both sides look the same.
+K Try every middle. Grow to both sides while the letters are equal.
+O n² | 1
+def longest_palindrome(s):
+    best = ""
+    for i in range(len(s)):
+        for left, right in ((i, i), (i, i + 1)):  # The middle is one letter, or the gap between two letters.
+            while left >= 0 and right < len(s) and s[left] == s[right]:  # Are both sides inside and equal?
+                left -= 1
+                right += 1  # Grow: now look at {left} and {right}.
+            part = s[left + 1:right]  # The part between them is {part}.
+            if len(part) > len(best):  # Is {part} longer than {best}?
+                best = part
+    return best
+V def valid(args, got, want): return got in args[0] and got == got[::-1] and len(got) == len(want)
+t "babad" => "bab"
+t "cbbd" => "bb"
+t "a"
+t "forgeeksskeegfor"
+a "babad"
+g (W(1,8,'ab'),)
+b max((s[i:j] for i in range(len(s)) for j in range(i+1,len(s)+1) if s[i:j]==s[i:j][::-1]), key=len)
+
+=== 647 | count_substrings(s)
+T How many parts of the text read the same from both sides? Parts at different places count as different.
+I A stone in water again: every time the circle grows and both sides are equal, you found one more.
+K Every middle, grow outwards, count each step.
+O n² | 1
+def count_substrings(s):
+    total = 0
+    for i in range(len(s)):
+        for left, right in ((i, i), (i, i + 1)):  # The middle is one letter, or the gap after it.
+            while left >= 0 and right < len(s) and s[left] == s[right]:  # Are both sides inside and equal?
+                total += 1  # {s[left:right + 1]} is one more: {total}.
+                left -= 1
+                right += 1  # Grow: now look at {left} and {right}.
+    return total
+t "aaa" => 6
+t "abc" => 3
+g (W(1,8,'ab'),)
+b sum(s[i:j]==s[i:j][::-1] for i in range(len(s)) for j in range(i+1,len(s)+1))
+
+=== 14 | longest_common_prefix(words)
+T Which beginning do all words share?
+I Write the words under each other and read column by column. Stop at the first column with different letters.
+K Start with the first word. Cut its end until every word starts with it.
+O all letters | 1
+def longest_common_prefix(words):
+    prefix = words[0]  # At most, the whole first word is shared: {prefix}.
+    for w in words:
+        while not w.startswith(prefix):  # Does {w} not start with {prefix}?
+            prefix = prefix[:-1]  # Cut the last letter: {prefix}.
+    return prefix
+t ["flower","flow","flight"] => "fl"
+t ["dog","racecar","car"] => ""
+t ["a"]
+g ([W(0,2,'a')+W(0,3,'ab') for _ in range(ri(1,4))],)
+b __import__('os').path.commonprefix(words)
+
+=== 271 | class Codec
+T Pack a list of words into one text and unpack it again. The words may contain any sign.
+I Parcels with a label: first the number of letters, then a #, then the word. The reader knows exactly how far to read.
+K Length + "#" + word. Never search for a sign inside the word.
+O all letters | all letters
+class Codec:
+    def encode(self, words):
+        text = ""
+        for w in words:
+            text += str(len(w)) + "#" + w  # Label {len(w)}#, then {w}: {text}.
+        return text
+    def decode(self, text):
+        out = []
+        i = 0
+        while i < len(text):  # Is there text left?
+            j = text.index("#", i)  # The next # is in place {j}.
+            n = int(text[i:j])  # The word has {n} letters.
+            out.append(text[j + 1:j + 1 + n])  # Read {n} letters: {out[-1]}.
+            i = j + 1 + n  # Go on at place {i}.
+        return out
+t ["Codec","encode","decode"], [[],[["hi","a#b"]],["2#hi3#a#b"]] => [None,"2#hi3#a#b",["hi","a#b"]]
+t ["Codec","encode","decode","decode"], [[],[["","x"]],["0#1#x"],[""]]
+g (lambda w: (["Codec","encode","decode"],[[],[w],[''.join(f'{len(x)}#{x}' for x in w)]]))([W(0,4,'a#1') for _ in range(ri(1,4))])
+b [None, ''.join(f'{len(x)}#{x}' for x in a[1][1][0]), a[1][1][0]]
+
+=== 392 | is_subsequence(s, t)
+T Can you get s from t by only deleting letters? The order must stay.
+I Your shopping list is in the order of the shelves. Walk through the shop once and tick off what you need next.
+K Two fingers: the finger in s moves only when the letter fits.
+O length of t | 1
+def is_subsequence(s, t):
+    i = 0
+    for ch in t:
+        if i < len(s) and s[i] == ch:  # Is {ch} the letter we need next?
+            i += 1  # Tick it off. {i} of {len(s)} letters found.
+    return i == len(s)  # Did we find all {len(s)} letters?
+P ptr:s:i
+t "abc", "ahbgdc" => True
+t "axc", "ahbgdc" => False
+t "", "abc"
+g (W(0,3,'ab'), W(0,6,'abc'))
+b any(''.join(x)==s for x in it.combinations(t,len(s)))
+
+=== 151 | reverse_words(s)
+T Turn the order of the words around. Leave only one space between words.
+I A train: the wagons keep their letters, only the order of the wagons changes.
+K split() throws extra spaces away. Then turn the list around and join.
+O n | n
+def reverse_words(s):
+    words = s.split()  # Cut the text at the spaces: {words}.
+    left, right = 0, len(words) - 1
+    while left < right:  # Is there still a pair to swap?
+        words[left], words[right] = words[right], words[left]
+        left += 1
+        right -= 1
+    return " ".join(words)  # Put the words together with one space between them.
+t "the sky is blue" => "blue is sky the"
+t "  hello world  " => "world hello"
+t "a"
+g (' '.join(W(0,3,'ab') for _ in range(ri(1,5)))+'c',)
+b ' '.join(s.split()[::-1])
+
+=== 8 | my_atoi(s)
+T Read a whole number at the start of a text. Skip spaces, allow one + or −, stop at the first other sign. Stay inside 32 bits.
+I You read a handwritten number on a note: skip the empty space, look for a sign, read digits until something else comes.
+K Spaces, sign, digits, limit. In this order.
+O n | 1
+def my_atoi(s):
+    i, n = 0, len(s)
+    while i < n and s[i] == " ":  # Is there a space at place {i}?
+        i += 1
+    sign = 1
+    if i < n and s[i] in "+-":  # Is there a sign?
+        sign = -1 if s[i] == "-" else 1  # The sign is {sign}.
+        i += 1
+    num = 0
+    while i < n and s[i].isdigit():  # Is there a digit at place {i}?
+        num = num * 10 + int(s[i])  # Add the digit {s[i]}: {num}.
+        i += 1
+    num *= sign  # With the sign: {num}.
+    return max(-2**31, min(2**31 - 1, num))  # Cut it off at the 32-bit limits.
+t "42" => 42
+t "   -042" => -42
+t "1337c0d3" => 1337
+t "0-1" => 0
+t "words 9" => 0
+t "-91283472332" => -2147483648
+a "  -42x"
+g (W(0,2,' ')+W(0,2,'+-')+W(0,4,'0123a '),)
+b (lambda m: max(-2**31,min(2**31-1,int(m[1]))) if m else 0)(re.match(r' *([+-]?\d+)', s))
+
+=== 1790 | are_almost_equal(a, b)
+T Can one swap of two letters (or none) in a make both words equal?
+I Spot the difference: with one swap there can only be two wrong places, and they must fit crosswise.
+K Collect the wrong places. 0 is fine, 2 must fit crosswise, everything else is no.
+O n | 1
+def are_almost_equal(a, b):
+    wrong = []
+    for i in range(len(a)):
+        if a[i] != b[i]:  # Is place {i} different ({a[i]} and {b[i]})?
+            wrong.append(i)
+    if not wrong:  # Are there no wrong places?
+        return True
+    if len(wrong) != 2:  # Are there not exactly 2 wrong places ({len(wrong)})?
+        return False
+    i, j = wrong
+    return a[i] == b[j] and a[j] == b[i]  # Do the two places fit crosswise?
+t "bank", "kanb" => True
+t "attack", "defend" => False
+t "kelb", "kelb" => True
+g (lambda s: (s, pick([''.join(R.sample(s,len(s))), s])))(W(1,5))
+b a==b or any(a[:i]+a[j]+a[i+1:j]+a[i]+a[j+1:]==b for i in range(len(a)) for j in range(i+1,len(a)))
+
+=== 28 | str_str(text, word)
+T Where does the word start in the text for the first time? Give back −1 if it is not there.
+I Lay a stencil with the word on the text and push it to the right, one letter at a time, until it fits.
+K Try every start. Compare the piece with the word.
+O n × m | m
+def str_str(text, word):
+    m = len(word)
+    for i in range(len(text) - m + 1):
+        piece = text[i:i + m]  # From place {i}: {piece}.
+        if piece == word:  # Is {piece} the same as {word}?
+            return i
+    return -1  # It did not fit anywhere.
+P ptr:text:i hide:m
+t "sadbutsad", "but" => 3
+t "leetcode", "leeto" => -1
+t "a", "a"
+g (W(1,8,'ab'), W(1,3,'ab'))
+b text.find(word)
+
+=== 387 | first_uniq_char(s)
+T Find the place of the first letter that is in the text only once. Give back −1 if there is none.
+I Who came to the party alone? First count everybody, then walk along the line again.
+K Two rounds: count, then look for a count of 1.
+O n | different letters
+def first_uniq_char(s):
+    count = {}
+    for ch in s:
+        count[ch] = count.get(ch, 0) + 1  # {ch}: {count[ch]} time(s).
+    for i, ch in enumerate(s):
+        if count[ch] == 1:  # Is {ch} there only once?
+            return i
+    return -1
+t "leetcode" => 0
+t "loveleetcode" => 2
+t "aabb" => -1
+a "loveleet"
+g (W(1,8,'abcd'),)
+b next((i for i,c in enumerate(s) if s.count(c)==1),-1)
+
+=== 1903 | largest_odd_number(num)
+T num is a long number as text. Find the biggest odd number you can get by cutting a piece out of it. None: give back "".
+I Only the last digit decides if a number is odd. So cut from the right until the last digit is odd.
+K Cut at the right end until you see 1, 3, 5, 7 or 9.
+O n | 1
+def largest_odd_number(num):
+    for i in range(len(num) - 1, -1, -1):  # Look at the last digit: {num[i]}.
+        if int(num[i]) % 2 == 1:  # Is {num[i]} odd?
+            return num[:i + 1]  # Keep everything up to here.
+    return ""
+t "52" => "5"
+t "4206" => ""
+t "35427" => "35427"
+t "35428"
+g (W(1,7,'0123456').lstrip('0') or '4',)
+b max((num[i:j] for i in range(len(num)) for j in range(i+1,len(num)+1) if int(num[i:j])%2), key=int, default='')
+V def valid(args, got, want): return got == want or (got and want and got in args[0] and int(got) == int(want))
+
+=== 459 | repeated_substring_pattern(s)
+T Is the text made of one smaller piece, written two or more times?
+I A wallpaper: if the pattern repeats, you can push the paper by one pattern and it looks the same.
+K Is s inside s + s, if you cut off the first and last letter?
+O n | n
+def repeated_substring_pattern(s):
+    double = s + s  # Write it twice: {double}.
+    inside = double[1:-1]  # Cut off the first and the last letter: {inside}.
+    return s in inside  # Is {s} still in there?
+t "abab" => True
+t "aba" => False
+t "abcabcabcabc" => True
+t "a"
+g (lambda p: (p*ri(1,3),))(W(1,4,'ab'))
+b any(len(s)%k==0 and s[:k]*(len(s)//k)==s for k in range(1,len(s)))
+
+=== 13 | roman_to_int(s)
+T Change a Roman number like "XIV" into a normal number.
+I Coins on a table: usually you add them. But a small coin in front of a bigger one is taken away: IV = 5 − 1.
+K Smaller before bigger: minus. Otherwise: plus.
+O n | 1
+def roman_to_int(s):
+    value = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total = 0
+    for i in range(len(s)):
+        v = value[s[i]]  # {s[i]} is worth {v}.
+        if i + 1 < len(s) and v < value[s[i + 1]]:  # Does a bigger sign come next?
+            total -= v  # Take {v} away: {total}.
+        else:
+            total += v  # Add {v}: {total}.
+    return total
+P hide:value
+t "MCMXCIV" => 1994
+t "III" => 3
+t "LVIII" => 58
+t "I"
+B def brute(s):
+    def rom(n):
+        o = ''
+        for v, r in ((1000,'M'),(900,'CM'),(500,'D'),(400,'CD'),(100,'C'),(90,'XC'),(50,'L'),(40,'XL'),(10,'X'),(9,'IX'),(5,'V'),(4,'IV'),(1,'I')):
+            while n >= v: o += r; n -= v
+        return o
+    return next(n for n in range(1, 4000) if rom(n) == s)
+g (pick(["IX","XL","XC","CD","CM","XIV","XXVII","DCXXI","MMXXIV","XLIX","CCC","VIII"]),)
+
+=== 1408 | string_matching(words) | c=sorted
+T Which words are hidden inside another word of the list?
+I Russian dolls: which small doll fits into a bigger one?
+K Compare every word with every other word, using in.
+O n² × length | n
+def string_matching(words):
+    out = []
+    for i, small in enumerate(words):
+        for j, big in enumerate(words):
+            if i != j and small in big:  # Is {small} inside {big}?
+                out.append(small)
+                break  # One big word is enough.
+    return out
+t ["mass","as","hero","superhero"] => ["as","hero"]
+t ["blue","green","bu"] => []
+t ["a"]
+a ["mass","as","hero"]
+g (sorted(set(W(1,4,'ab') for _ in range(ri(1,5)))),)
+b [w for w in words if any(w in x and w!=x for x in words)]
+
+=== 1915 | wonderful_substrings(word)
+T A part of the word is wonderful when at most one letter is in it an odd number of times. How many wonderful parts are there?
+I A row of light switches, one for each letter. Every letter flips its switch. Same lights before and after means: everything in between came in pairs.
+K Bits for odd or even. Look for the same bits, or bits with one difference.
+O 10 × n | 2¹⁰
+def wonderful_substrings(word):
+    seen = {0: 1}  # At the start all switches are off.
+    mask = 0
+    total = 0
+    for ch in word:
+        mask ^= 1 << (ord(ch) - ord("a"))  # Flip the switch of {ch}. The switches as a number: {mask}.
+        total += seen.get(mask, 0)  # Same switches before: {seen.get(mask, 0)} time(s). All letters in pairs.
+        for k in range(10):
+            total += seen.get(mask ^ (1 << k), 0)  # Only the switch of letter number {k} is different: {seen.get(mask ^ (1 << k), 0)} time(s).
+        seen[mask] = seen.get(mask, 0) + 1
+    return total
+t "aba" => 4
+t "aabb" => 9
+t "he" => 2
+a "aab"
+g (W(1,8,'abcj'),)
+b sum(sum(word[i:j].count(c)%2 for c in set(word[i:j]))<=1 for i in range(len(word)) for j in range(i+1,len(word)+1))
+
+=== 443 | compress(chars)
+T Write every group of equal letters as the letter and its count (no count for 1). Change the list itself and give back the new length.
+I A lazy writer: instead of "aaa" write "a3".
+K One finger reads groups, one finger writes.
+O n | 1
+def compress(chars):
+    write = read = 0
+    while read < len(chars):  # Are there letters to read?
+        ch = chars[read]
+        start = read  # A group of {ch} starts at place {start}.
+        while read < len(chars) and chars[read] == ch:  # Is there one more {ch} at place {read}?
+            read += 1
+        chars[write] = ch  # Write {ch} in place {write}.
+        write += 1
+        if read - start > 1:  # Is the group longer than 1 ({read - start})?
+            for d in str(read - start):  # Write the digit {d}.
+                chars[write] = d
+                write += 1
+    return write
+P ptr:chars:read ptr:chars:write
+t ["a","a","b","b","c","c","c"] => 6
+t ["a"] => 1
+t ["a","b","b","b","b","b","b","b","b","b","b","b","b"] => 4
+g (list(''.join(pick('ab')*ri(1,3) for _ in range(ri(1,4)))),)
+b sum((lambda m: 1+(len(str(m)) if m>1 else 0))(len(list(g))) for _,g in it.groupby(chars))
+
+=== 1781 | beauty_sum(s)
+T The beauty of a part is: count of its most frequent letter minus count of its rarest letter. Add the beauty of all parts.
+I For every start, pull a curtain open letter by letter and keep the counts up to date.
+K Fix the start, move the end, count letters, add max − min.
+O n² × 26 | 26
+def beauty_sum(s):
+    total = 0
+    for i in range(len(s)):  # Parts that start at place {i}.
+        count = {}
+        for j in range(i, len(s)):
+            count[s[j]] = count.get(s[j], 0) + 1  # The part is {s[i:j + 1]} now.
+            total += max(count.values()) - min(count.values())  # Beauty: {max(count.values())} − {min(count.values())}. Total: {total}.
+    return total
+P win:s:i:j
+t "aabcb" => 5
+t "aabcbaa" => 17
+t "a"
+a "aabc"
+g (W(1,8),)
+b sum((lambda c: max(c)-min(c))([s[i:j].count(x) for x in set(s[i:j])]) for i in range(len(s)) for j in range(i+1,len(s)+1))
+
+=== 1392 | longest_prefix(s)
+T Find the longest beginning that is also the end of the text (but not the whole text).
+I Slide the word over itself until the overlapping part fits.
+K KMP table: fits[i] = how long a beginning also ends at place i.
+O n | n
+def longest_prefix(s):
+    fits = [0] * len(s)
+    k = 0
+    for i in range(1, len(s)):
+        while k > 0 and s[i] != s[k]:  # Does the next letter not fit ({s[i]} and {s[k]})?
+            k = fits[k - 1]  # Try the next shorter beginning: {k} letters.
+        if s[i] == s[k]:  # Is {s[i]} the same as {s[k]}?
+            k += 1  # {k} letters fit: {s[:k]}.
+        fits[i] = k  # At place {i}, {k} letters of the beginning fit.
+    return s[:k]
+t "level" => "l"
+t "ababab" => "abab"
+t "a"
+g (W(1,9,'ab'),)
+b next(s[:k] for k in range(len(s)-1,-1,-1) if s[:k]==s[len(s)-k:])
+
+=== 214 | shortest_palindrome(s)
+T Add letters only in front of the text, so that it reads the same from both sides. Use as few letters as possible.
+I Look for the longest beginning that is already a mirror. Only the rest needs a mirror image in front.
+K KMP on s + "#" + reversed s gives the longest mirror beginning.
+O n | n
+def shortest_palindrome(s):
+    text = s + "#" + s[::-1]  # The text, a wall, and the text backwards: {text}.
+    fits = [0] * len(text)
+    k = 0
+    for i in range(1, len(text)):
+        while k > 0 and text[i] != text[k]:  # Does the next letter not fit ({text[i]} and {text[k]})?
+            k = fits[k - 1]  # Try a shorter beginning: {k} letters.
+        if text[i] == text[k]:  # Is {text[i]} the same as {text[k]}?
+            k += 1
+        fits[i] = k
+    rest = s[k:]  # The first {k} letters are already a mirror. The rest is {rest}.
+    return rest[::-1] + s  # Put the rest backwards in front.
+t "aacecaaa" => "aaacecaaa"
+t "abcd" => "dcbabcd"
+t ""
+a "aab"
+g (W(0,7,'ab'),)
+b next(s[len(s)-k:][::-1]+s for k in range(len(s)+1) if (lambda x: x==x[::-1])(s[len(s)-k:][::-1]+s))

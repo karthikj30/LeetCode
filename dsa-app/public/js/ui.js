@@ -19,5 +19,7 @@ export const ext = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener"
 export const back = (u, t) => `<a class="back" href="${u}">‹ ${t}</a>`;
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// How long ago, in easy words.
+export const ago = t => { const m = Math.max(0, (Date.now() - new Date(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${Math.floor(m)} min ago` : m < 1440 ? count(Math.floor(m / 60), 'hour') + ' ago' : m < 10080 ? count(Math.floor(m / 1440), 'day') + ' ago' : new Date(t).toLocaleDateString(); };
 let tt; export function toast(m) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.append(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 3200); }
 export const videoRow = v => `<li><div class="it"><span class="tx">${ext(v.u, `<b>${esc(v.t)}</b>`)}<small>${esc(v.ch)} · ${v.l}${v.d ? ' · ' + v.d : ''}${v.w ? `<br>Watch: ${esc(v.w)}` : ''}</small></span><span class="tag">${v.main ? 'Start here' : v.l === 'Hindi' ? 'In Hindi' : 'Backup'}</span></div></li>`;

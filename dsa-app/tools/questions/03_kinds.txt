@@ -1,0 +1,232 @@
+=== 206 | reverse_list(head) | a=ll r=ll
+T Turn the chain around: 1 → 2 → 3 becomes 3 → 2 → 1. Give back the new first box.
+I People in a line, each with a hand on the shoulder in front. One after the other turns around and points at the person behind.
+K Save the next box, turn the arrow, then walk on.
+O n | 1
+def reverse_list(head):
+    prev = None  # Nothing is behind the first box.
+    cur = head  # Start at the first box.
+    while cur:  # Is there still a box?
+        after = cur.next  # Save the way: {after} comes next.
+        cur.next = prev  # Turn the arrow of {cur} around. It points to {prev} now.
+        prev = cur  # {prev} is finished.
+        cur = after  # Walk on to {cur}.
+    return prev  # The last box is the new first box.
+t [1,2,3,4,5] => [5,4,3,2,1]
+t [1,2]
+t []
+t [7]
+g (L(0,7,0,9),)
+b head[::-1]
+
+=== 21 | merge_two_lists(a, b) | a=ll,ll r=ll
+T Two sorted chains. Join them to one sorted chain.
+I Two queues at one door. Always the smaller of the two people in front goes in.
+K A dummy box at the start. Then always hang on the smaller front box.
+O a + b | 1
+def merge_two_lists(a, b):
+    dummy = ListNode(0)  # A helper box, so there is something to hang on to.
+    tail = dummy  # tail is the end of the new chain.
+    while a and b:  # Do both chains still have a box?
+        if a.val <= b.val:  # Is {a.val} at most {b.val}?
+            tail.next = a  # Hang on {a} from chain a.
+            a = a.next  # Chain a goes on with {a}.
+        else:
+            tail.next = b  # Hang on {b} from chain b.
+            b = b.next  # Chain b goes on with {b}.
+        tail = tail.next  # The end is now {tail}.
+    tail.next = a or b  # One chain is empty. Hang on the rest of the other one.
+    return dummy.next  # The answer starts after the helper box.
+t [1,2,4], [1,3,4] => [1,1,2,3,4,4]
+t [], [] => []
+t [], [0]
+t [5], [1,2]
+g (sorted(L(0,5,0,9)), sorted(L(0,5,0,9)))
+b sorted(a+b)
+
+=== 102 | level_order(root) | a=tree
+T Give back the values level by level: a list for each level, from left to right.
+I A family photo: grandparents in the first row, parents in the second, children in the third.
+K A line (queue). Take out exactly as many nodes as the level has.
+O n | n
+from collections import deque
+def level_order(root):
+    if not root:
+        return []
+    out = []
+    line = deque([root])  # The root waits in the line.
+    while line:  # Is somebody in the line?
+        level = []
+        for _ in range(len(line)):  # Take the next node of this level.
+            node = line.popleft()  # Take {node} out of the line.
+            level.append(node.val)
+            if node.left:  # Does {node} have a left child?
+                line.append(node.left)
+            if node.right:  # Does {node} have a right child?
+                line.append(node.right)
+        out.append(level)  # This level is finished: {level}.
+    return out
+t [3,9,20,None,None,15,7] => [[3],[9,20],[15,7]]
+t [1] => [[1]]
+t [] => []
+g (TR(8),)
+B def brute(a):
+    d = {}
+    def go(n, k):
+        if n: d.setdefault(k, []).append(n.val); go(n.left, k+1); go(n.right, k+1)
+    go(tree(a), 0); return [d[k] for k in sorted(d)]
+
+=== 104 | max_depth(root) | a=tree
+T How many levels does the tree have?
+I Ask both children: "How deep are you?" Take the bigger answer and add 1 for yourself.
+K 1 + the deeper child.
+O n | height
+def max_depth(root):
+    if not root:
+        return 0  # No node here: depth 0.
+    left = max_depth(root.left)  # The left side of {root} is {left} deep.
+    right = max_depth(root.right)  # The right side of {root} is {right} deep.
+    return 1 + max(left, right)  # Node {root} says: 1 + the deeper side = {_}.
+t [3,9,20,None,None,15,7] => 3
+t [1,None,2] => 2
+t [] => 0
+g (TR(8),)
+B def brute(a):
+    d = 0; L = [tree(a)] if a else []
+    while L: d += 1; L = [c for n in L for c in (n.left, n.right) if c]
+    return d
+
+=== 200 | num_islands(grid)
+T "1" is land and "0" is water. Land touches up, down, left and right. How many islands are there?
+I You fly over the sea with paint. When you find land that is not painted, count 1 and paint the whole island.
+K New land? Count 1, then sink the whole island.
+O rows × cols | rows × cols
+def num_islands(grid):
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":  # Is there new land in row {r}, column {c}?
+                count += 1  # A new island! That is number {count}.
+                stack = [(r, c)]
+                grid[r][c] = "0"  # Sink this piece, so we do not count it twice.
+                while stack:  # Are there pieces to look around from?
+                    y, x = stack.pop()  # Stand on row {y}, column {x}.
+                    for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                        if 0 <= a < rows and 0 <= b < cols and grid[a][b] == "1":  # Is there land next door, in row {a}, column {b}?
+                            grid[a][b] = "0"  # Sink it too.
+                            stack.append((a, b))
+    return count
+P cell:grid:r:c cell:grid:y:x
+t [["1","1","0"],["0","1","0"],["0","0","1"]] => 2
+t [["1","1","1"],["0","1","0"],["1","1","1"]] => 1
+t [["0"]]
+g (G(4,4,"01"),)
+B def brute(g):
+    S = {(r,c) for r in range(len(g)) for c in range(len(g[0])) if g[r][c] == "1"}; k = 0
+    while S:
+        k += 1; L = [S.pop()]
+        for r, c in L:
+            for z in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if z in S: S.discard(z); L.append(z)
+    return k
+
+=== 207 | can_finish(n, pairs)
+T There are n courses. [a, b] means: do b before a. Can you finish all courses?
+I Getting dressed: socks before shoes. If shoes also had to come before socks, you could never start.
+K Count what each course waits for. Start with those that wait for nothing.
+O courses + pairs | courses + pairs
+from collections import deque
+def can_finish(n, pairs):
+    after = {c: [] for c in range(n)}
+    waits = [0] * n
+    for a, b in pairs:  # Course {b} comes before course {a}.
+        after[b].append(a)
+        waits[a] += 1  # Course {a} waits for {waits[a]} course(s).
+    line = deque(c for c in range(n) if waits[c] == 0)  # These courses wait for nothing: {line}.
+    done = 0
+    while line:  # Is there a course we can do now?
+        c = line.popleft()  # Do course {c}.
+        done += 1
+        for d in after[c]:
+            waits[d] -= 1  # Course {d} waits for one less: {waits[d]}.
+            if waits[d] == 0:  # Is course {d} free now?
+                line.append(d)
+    return done == n  # {done} of {n} courses are done.
+P graph:pairs:n:dir:rev cur:c to:d badge:waits hide:after
+t 4, [[1,0],[2,0],[3,1],[3,2]] => True
+t 2, [[1,0],[0,1]] => False
+t 1, []
+g (lambda n: (n, [list(p) for p in {(ri(0,n-1),ri(0,n-1)) for _ in range(ri(0,6))} if p[0]!=p[1]]))(ri(1,5))
+b any(all(p.index(y)<p.index(x) for x,y in pairs) for p in it.permutations(range(n)))
+
+=== 1143 | longest_common_subsequence(a, b)
+T Cross letters out of both words until they are the same. How long can the rest be? The order of the letters must stay.
+I Two friends each have a list of films in the order they saw them. What is the longest list they have in common, in the same order?
+K Same letter: 1 + the corner. Other letter: the bigger of up and left.
+O a × b | a × b
+def longest_common_subsequence(a, b):
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]  # A table with an empty first row and column.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:  # Are the letters {a[i - 1]} and {b[j - 1]} the same?
+                dp[i][j] = dp[i - 1][j - 1] + 1  # Take the corner and add 1: {dp[i][j]}.
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])  # Take the bigger one of up and left: {dp[i][j]}.
+    return dp[-1][-1]  # The answer is in the last corner.
+P table:dp:a:b cell:dp:i:j hide:a,b
+t "abcde", "ace" => 3
+t "abc", "def" => 0
+t "a", "a"
+a "cart", "cat"
+g (W(1,6), W(1,6))
+B def brute(a, b):
+    subs = lambda s: {''.join(x) for k in range(len(s)+1) for x in it.combinations(s, k)}
+    return max(len(x) for x in subs(a) & subs(b))
+
+=== 20 | is_valid(s)
+T The text has only brackets: ( ) [ ] { }. Is every open bracket closed by the right one, in the right order?
+I Boxes inside boxes. The box you opened last must be closed first.
+K Open: put it on the pile. Closing: it must fit the top of the pile.
+O n | n
+def is_valid(s):
+    pair = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in pair:  # Is {ch} a closing bracket?
+            if not stack or stack.pop() != pair[ch]:  # Does the top of the pile not fit to {ch}?
+                return False
+        else:
+            stack.append(ch)
+    return not stack  # All is fine if the pile is empty at the end.
+P hide:pair
+t "{[]}" => True
+t "(]" => False
+t "([)]" => False
+t "("
+g (W(1,6,'()[]{}'),)
+B def brute(s):
+    o = None
+    while o != s: o = s; s = s.replace('()','').replace('[]','').replace('{}','')
+    return s == ''
+
+=== 739 | daily_temperatures(temps)
+T For every day: how many days until it gets warmer? If it never does, write 0.
+I Days sit on a pile and wait for a warmer day. When a warm day comes, all colder days on top may go.
+K A pile of waiting days. A warmer day frees them.
+O n | n
+def daily_temperatures(temps):
+    out = [0] * len(temps)
+    stack = []
+    for i, t in enumerate(temps):
+        while stack and temps[stack[-1]] < t:  # Is the day on top of the pile colder than {t}?
+            day = stack.pop()  # Day {day} found its warmer day.
+            out[day] = i - day  # It waited {i} − {day} = {i - day} day(s).
+        stack.append(i)  # Day {i} waits on the pile now.
+    return out  # Days that are still on the pile keep their 0.
+P bars:temps cur:i ptr:temps:i
+t [73,74,75,71,69,72,76,73] => [1,1,4,2,1,1,0,0]
+t [30,40,50] => [1,1,0]
+t [9,8]
+g (L(1,8,20,40),)
+b [next((j-i for j in range(i+1,len(temps)) if temps[j]>temps[i]),0) for i in range(len(temps))]

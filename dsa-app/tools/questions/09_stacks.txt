@@ -1,0 +1,513 @@
+=== 155 | class MinStack
+T A pile with push, pop, top and get_min. get_min gives the smallest value in the pile, and everything must take only one step.
+I On every plate you also write the smallest number of all plates up to here. So the top plate always knows the answer.
+K Save pairs: (value, smallest so far).
+O 1 | n
+class MinStack:
+    def __init__(self):
+        self.stack = []
+    def push(self, x):
+        low = min(x, self.stack[-1][1]) if self.stack else x  # The smallest with {x} on top is {low}.
+        self.stack.append((x, low))
+    def pop(self):
+        self.stack.pop()
+    def top(self):
+        return self.stack[-1][0]
+    def get_min(self):
+        return self.stack[-1][1]  # The top pair knows the smallest.
+t ["MinStack","push","push","push","get_min","pop","top","get_min"], [[],[-2],[0],[-3],[],[],[],[]] => [None,None,None,None,-3,None,0,-2]
+t ["MinStack","push","top"], [[],[5],[]]
+g (lambda V: (["MinStack"]+[o for _ in V for o in ("push","get_min")]+["pop","top","get_min"],[[]]+[x for v in V for x in ([v],[])]+[[],[],[]]))(L(2,5,-5,9))
+B def brute(ops, vals):
+    S = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'push': S.append(v[0]); out.append(None)
+        elif o == 'pop': S.pop(); out.append(None)
+        else: out.append(S[-1] if o == 'top' else min(S))
+    return out
+
+=== 150 | eval_rpn(tokens)
+T Compute a text like ["2","1","+","3","*"]: the sign comes after its two numbers. Division cuts off the part after the point.
+I A pile of numbers. A sign takes the two top numbers, works with them, and puts the answer back.
+K Number: on the pile. Sign: take two, put one back.
+O n | n
+def eval_rpn(tokens):
+    stack = []
+    for t in tokens:
+        if t in "+-*/":  # Is {t} a sign?
+            b = stack.pop()  # The second number is {b}.
+            a = stack.pop()  # The first number is {a}.
+            if t == "+":
+                x = a + b
+            elif t == "-":
+                x = a - b
+            elif t == "*":
+                x = a * b
+            else:
+                x = int(a / b)
+            stack.append(x)  # {a} {t} {b} = {x}. Put it on the pile.
+        else:
+            stack.append(int(t))
+    return stack[-1]
+t ["2","1","+","3","*"] => 9
+t ["4","13","5","/","+"] => 6
+t ["10","6","9","3","+","-11","*","/","*","17","+","5","+"] => 22
+t ["7"]
+B def brute(tokens):
+    S = []
+    for t in tokens:
+        if t in '+-*/': b, a = S.pop(), S.pop(); S.append(f'int({a}/{b})' if t == '/' else f'({a}{t}{b})')
+        else: S.append(f'({t})')
+    return eval(S[0])
+g ([str(ri(1,9)),str(ri(1,9)),pick("+-*/"),str(ri(1,9)),pick("+-*"),str(ri(1,9)),pick("+-*/")],)
+
+=== 22 | generate_parenthesis(n) | c=sorted
+T Write all correct texts with n pairs of brackets ( ).
+I You have n open and n closing stickers. A closing one is only allowed if more were opened than closed.
+K Open if open < n. Close if closed < open.
+O number of answers | n
+def generate_parenthesis(n):
+    out = []
+    def go(text, opened, closed):
+        if len(text) == 2 * n:  # Is the text full?
+            out.append(text)
+            return
+        if opened < n:  # Is an open bracket left ({opened} of {n} used)?
+            go(text + "(", opened + 1, closed)
+        if closed < opened:  # May we close ({closed} closed, {opened} opened)?
+            go(text + ")", opened, closed + 1)
+    go("", 0, 0)
+    return out
+P hide:n
+t 3 => ["((()))","(()())","(())()","()(())","()()()"]
+t 1 => ["()"]
+a 2
+g (ri(1,5),)
+B def brute(n):
+    def ok(s):
+        k = 0
+        for c in s:
+            k += 1 if c == '(' else -1
+            if k < 0: return False
+        return k == 0
+    return [''.join(p) for p in it.product('()', repeat=2*n) if ok(p)]
+
+=== 678 | check_valid_string(s)
+T The text has (, ) and *. A star can be (, ) or nothing. Can the text be correct?
+I You do not know exactly how many brackets are open, but you know the smallest and the biggest possible number.
+K Keep low and high. ( both +1, ) both −1, * low −1 and high +1.
+O n | 1
+def check_valid_string(s):
+    low = high = 0
+    for ch in s:
+        if ch == "(":
+            low += 1
+            high += 1
+        elif ch == ")":
+            low -= 1
+            high -= 1
+        else:
+            low -= 1
+            high += 1  # A star: one less or one more can be open.
+        if high < 0:  # Are there too many closing brackets?
+            return False
+        low = max(low, 0)  # Between {low} and {high} brackets can be open.
+    return low == 0  # Can it be 0 at the end?
+t "()" => True
+t "(*)" => True
+t "(*))" => True
+t ")("
+g (W(1,7,'()*'),)
+B def brute(s):
+    S = {0}
+    for c in s: S = {k + d for k in S for d in {'(': (1,), ')': (-1,), '*': (-1,0,1)}[c] if k + d >= 0}
+    return 0 in S
+
+=== 853 | car_fleet(target, position, speed)
+T Cars drive to the same goal. A faster car cannot overtake: it slows down behind the other one, and they arrive together as one group. How many groups arrive?
+I A narrow road: start with the car closest to the goal. Who needs less time than the car in front gets stuck behind it.
+K Sort from the goal backwards. More time than the group in front = a new group.
+O n log n | n
+def car_fleet(target, position, speed):
+    cars = sorted(zip(position, speed), reverse=True)  # The car closest to the goal first: {cars}.
+    groups = 0
+    slowest = 0
+    for p, v in cars:
+        time = (target - p) / v  # This car needs ({target} − {p}) ÷ {v} = {time}.
+        if time > slowest:  # Does it need longer than the group in front ({time} and {slowest})?
+            groups += 1
+            slowest = time  # It arrives on its own: group number {groups}.
+    return groups
+t 12, [10,8,0,5,3], [2,4,1,1,3] => 3
+t 10, [3], [3] => 1
+t 100, [0,2,4], [4,2,1] => 1
+g (lambda p: (20, p, [ri(1,5) for _ in p]))(U(1,6,0,19))
+B def brute(target, position, speed):
+    from fractions import Fraction as F
+    c = sorted(zip(position, speed)); t = [F(target-p, v) for p, v in c]
+    return sum(all(t[i] > x for x in t[i+1:]) for i in range(len(t)))
+
+=== 1614 | max_depth(s)
+T How deep are the brackets inside each other at most?
+I A lift in a building: ( goes one floor up, ) goes one floor down. What is the highest floor?
+K Count up and down, remember the biggest.
+O n | 1
+def max_depth(s):
+    floor = best = 0
+    for ch in s:
+        if ch == "(":
+            floor += 1  # Go up to floor {floor}.
+            best = max(best, floor)
+        elif ch == ")":
+            floor -= 1  # Go down to floor {floor}.
+    return best
+t "(1+(2*3)+((8)/4))+1" => 3
+t "(1)+((2))+(((3)))" => 3
+t "1"
+a "(1+(2*3))+(4)"
+B def brute(s):
+    return max(s[:i].count('(') - s[:i].count(')') for i in range(len(s)+1))
+g (''.join(pick(["(1)","((2))","(3+(4))","5","((6)+(7))"]) for _ in range(ri(1,4))),)
+
+=== 1021 | remove_outer_parentheses(s)
+T A correct bracket text consists of groups like "(()())". Take the outer pair of every group away.
+I Presents in paper: remove only the outer paper of each present.
+K ( is written if something is already open. ) is written if something is still open after it.
+O n | n
+def remove_outer_parentheses(s):
+    out = ""
+    opened = 0
+    for ch in s:
+        if ch == "(":
+            if opened > 0:  # Is this an inner bracket ({opened} open)?
+                out += ch
+            opened += 1
+        else:
+            opened -= 1
+            if opened > 0:  # Is something still open ({opened})?
+                out += ch
+    return out
+t "(()())(())" => "()()()"
+t "()()" => ""
+t "(()())(())(()(()))" => "()()()()(())"
+a "(()())(())"
+B def brute(s):
+    out, k, a = '', 0, 0
+    for i, c in enumerate(s):
+        k += 1 if c == '(' else -1
+        if k == 0: out += s[a+1:i]; a = i + 1
+    return out
+g (''.join(pick(["()","(())","(()())","((()))"]) for _ in range(ri(1,4))),)
+
+=== 946 | validate_stack_sequences(pushed, popped)
+T Numbers go on a pile in the order "pushed". In between you may take the top away. Can they leave in the order "popped"?
+I Just play it: put a plate on, and take plates off as long as the top is the next one on the list.
+K Simulate with a real pile.
+O n | n
+def validate_stack_sequences(pushed, popped):
+    stack = []
+    j = 0
+    for x in pushed:
+        stack.append(x)
+        while stack and stack[-1] == popped[j]:  # Is the top the next one that must leave?
+            stack.pop()
+            j += 1
+    return not stack  # It works if the pile is empty.
+P ptr:popped:j
+t [1,2,3,4,5], [4,5,3,2,1] => True
+t [1,2,3,4,5], [4,3,5,1,2] => False
+t [1], [1]
+g (lambda n: (list(range(1,n+1)), R.sample(range(1,n+1),n)))(ri(1,5))
+B def brute(a, b):
+    def go(i, S, j):
+        if j == len(b): return True
+        return (i < len(a) and go(i+1, S+[a[i]], j)) or (bool(S) and S[-1] == b[j] and go(i, S[:-1], j+1))
+    return go(0, [], 0)
+
+=== 32 | longest_valid_parentheses(s)
+T How long is the longest correct part of a text with ( and )?
+I The pile keeps the places that could not be paired. The distance to the last unpaired place is the length of the correct part.
+K Pile of places, with −1 at the bottom as a wall.
+O n | n
+def longest_valid_parentheses(s):
+    stack = [-1]  # A wall before the text.
+    best = 0
+    for i, ch in enumerate(s):
+        if ch == "(":
+            stack.append(i)  # Put place {i} on the pile.
+        else:
+            stack.pop()
+            if stack:  # Is there still something on the pile?
+                best = max(best, i - stack[-1])  # The correct part has the length {i} − {stack[-1]} = {i - stack[-1]}. Best: {best}.
+            else:
+                stack.append(i)  # This ) has no partner. Place {i} is the new wall.
+    return best
+t "(()" => 2
+t ")()())" => 4
+t "" => 0
+g (W(0,9,'()'),)
+B def brute(s):
+    def ok(x):
+        k = 0
+        for c in x:
+            k += 1 if c == '(' else -1
+            if k < 0: return False
+        return k == 0
+    return max([j-i for i in range(len(s)) for j in range(i, len(s)+1) if ok(s[i:j])], default=0)
+
+=== 232 | class MyQueue
+T Build a waiting line (first in, first out) with only two piles.
+I Turn a pile of plates over onto a second table: now the oldest plate is on top.
+K Put in on pile one. Take out from pile two. Empty? Turn pile one over.
+O 1 on average | n
+class MyQueue:
+    def __init__(self):
+        self.inbox = []
+        self.outbox = []
+    def push(self, x):
+        self.inbox.append(x)
+    def turn(self):
+        if not self.outbox:  # Is the outbox empty?
+            while self.inbox:  # Is there something in the inbox?
+                self.outbox.append(self.inbox.pop())  # Move the top one over. Outbox: {outbox}.
+    def pop(self):
+        self.turn()
+        return self.outbox.pop()
+    def peek(self):
+        self.turn()
+        return self.outbox[-1]
+    def empty(self):
+        return not self.inbox and not self.outbox
+t ["MyQueue","push","push","peek","pop","empty"], [[],[1],[2],[],[],[]] => [None,None,None,1,1,False]
+t ["MyQueue","empty"], [[],[]]
+g (lambda V: (["MyQueue"]+["push"]*len(V)+["peek","pop","push","pop","empty"],[[]]+[[v] for v in V]+[[],[],[7],[],[]]))(L(1,4,0,9))
+B def brute(ops, vals):
+    Q = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'push': Q.append(v[0]); out.append(None)
+        else: out.append(Q.pop(0) if o == 'pop' else Q[0] if o == 'peek' else not Q)
+    return out
+
+=== 225 | class MyStack
+T Build a pile (last in, first out) with a waiting line.
+I A new person comes into the line. Then all others walk past and stand behind that person. So the newest is in front.
+K After push: move all older ones behind the new one.
+O n for push, 1 for pop | n
+from collections import deque
+class MyStack:
+    def __init__(self):
+        self.line = deque()
+    def push(self, x):
+        self.line.append(x)
+        for _ in range(len(self.line) - 1):
+            self.line.append(self.line.popleft())  # The first one goes to the end: {line}.
+    def pop(self):
+        return self.line.popleft()
+    def top(self):
+        return self.line[0]
+    def empty(self):
+        return not self.line
+t ["MyStack","push","push","top","pop","empty"], [[],[1],[2],[],[],[]] => [None,None,None,2,2,False]
+t ["MyStack","empty"], [[],[]]
+g (lambda V: (["MyStack"]+["push"]*len(V)+["top","pop","push","pop","empty"],[[]]+[[v] for v in V]+[[],[],[7],[],[]]))(L(1,4,0,9))
+B def brute(ops, vals):
+    Q = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'push': Q.append(v[0]); out.append(None)
+        else: out.append(Q.pop() if o == 'pop' else Q[-1] if o == 'top' else not Q)
+    return out
+
+=== 84 | largest_rectangle_area(heights)
+T The list holds the heights of bars, each 1 wide. How big is the biggest rectangle inside?
+I A tower waits on the pile until a lower one comes. Then you know how far its rectangle reaches to both sides.
+K Pile with rising heights. A lower bar closes the higher ones.
+O n | n
+def largest_rectangle_area(heights):
+    stack = []
+    best = 0
+    for i in range(len(heights) + 1):
+        h = heights[i] if i < len(heights) else 0  # The next height is {h} (0 after the end).
+        while stack and heights[stack[-1]] >= h:  # Is the bar on top of the pile at least as high as {h}?
+            high = heights[stack.pop()]  # A rectangle with height {high} ends here.
+            left = stack[-1] + 1 if stack else 0  # It starts at place {left}.
+            best = max(best, high * (i - left))  # {high} × {i - left} = {high * (i - left)}. Best: {best}.
+        stack.append(i)
+    return best
+P bars:heights
+t [2,1,5,6,2,3] => 10
+t [2,4] => 4
+t [0]
+g (L(1,8,0,6),)
+b max(min(heights[i:j])*(j-i) for i in range(len(heights)) for j in range(i+1,len(heights)+1))
+
+=== 85 | maximal_rectangle(grid)
+T The grid has "0" and "1". How big is the biggest rectangle with only 1s?
+I Look from every row upwards: the 1s above each other are towers. Then it is "biggest rectangle in bars" for every row.
+K Heights per row + histogram trick.
+O rows × cols | cols
+def maximal_rectangle(grid):
+    heights = [0] * len(grid[0])
+    best = 0
+    for row in grid:
+        for c, x in enumerate(row):
+            heights[c] = heights[c] + 1 if x == "1" else 0  # Tower {c} is {heights[c]} high now.
+        stack = []
+        for i, h in enumerate(heights + [0]):
+            while stack and heights[stack[-1]] >= h:  # Is the tower on top of the pile at least as high as {h}?
+                high = heights[stack.pop()]
+                left = stack[-1] + 1 if stack else 0
+                best = max(best, high * (i - left))  # A rectangle {high} × {i - left} = {high * (i - left)}. Best: {best}.
+            stack.append(i)
+    return best
+P table:grid bars:heights
+t [["1","0","1","0","0"],["1","0","1","1","1"],["1","1","1","1","1"],["1","0","0","1","0"]] => 6
+t [["0"]] => 0
+t [["1"]] => 1
+a [["1","0","1"],["1","1","1"],["1","1","0"]]
+g (G(4,4,"0111"),)
+b max([0]+[(r2-r1)*(c2-c1) for r1 in range(len(grid)) for r2 in range(r1+1,len(grid)+1) for c1 in range(len(grid[0])) for c2 in range(c1+1,len(grid[0])+1) if all(grid[r][c]=="1" for r in range(r1,r2) for c in range(c1,c2))])
+
+=== 735 | asteroid_collision(asteroids)
+T Stones fly in a row: plus flies right, minus flies left. When two meet, the smaller one breaks, equal ones both break. Which are left?
+I Cars in a tunnel: only "right" followed by "left" crash. The new stone fights against the top of the pile.
+K Pile of survivors. A minus stone fights plus stones on top.
+O n | n
+def asteroid_collision(asteroids):
+    stack = []
+    for a in asteroids:
+        alive = True
+        while alive and a < 0 and stack and stack[-1] > 0:  # Do {a} and the top of the pile fly against each other?
+            if stack[-1] < -a:  # Is the top one smaller than {-a}?
+                stack.pop()  # The top one breaks. {a} flies on.
+            elif stack[-1] == -a:  # Are both equal?
+                stack.pop()  # Both break.
+                alive = False
+            else:
+                alive = False  # {a} breaks.
+        if alive:  # Did {a} survive?
+            stack.append(a)
+    return stack
+t [5,10,-5] => [5,10]
+t [8,-8] => []
+t [10,2,-5] => [10]
+t [-2,-1,1,2]
+g ([pick([-1,1])*ri(1,6) for _ in range(ri(1,8))],)
+B def brute(a):
+    a = a[:]
+    while True:
+        i = next((i for i in range(len(a)-1) if a[i] > 0 > a[i+1]), None)
+        if i is None: return a
+        x, y = a[i], -a[i+1]; a[i:i+2] = [] if x == y else [x] if x > y else [-y]
+
+=== 503 | next_greater_elements(nums)
+T The list is a circle. For every number: what is the next bigger number? None: −1.
+I Walk around the round table two times. Who waits on the pile gets the first bigger number that comes by.
+K Two rounds with i % n, and a pile of waiting places.
+O n | n
+def next_greater_elements(nums):
+    n = len(nums)
+    out = [-1] * n
+    stack = []
+    for i in range(2 * n):
+        x = nums[i % n]  # Place {i % n} holds {x}.
+        while stack and nums[stack[-1]] < x:  # Is the number that waits on top smaller than {x}?
+            j = stack.pop()  # Place {j} found its bigger number.
+            out[j] = x
+        if i < n:  # Is it the first round?
+            stack.append(i)
+    return out
+t [1,2,1] => [2,-1,2]
+t [1,2,3,4,3] => [2,3,4,-1,4]
+t [5]
+g (L(1,7,0,6),)
+b [next((v for v in nums[i+1:]+nums[:i] if v>nums[i]),-1) for i in range(len(nums))]
+
+=== 901 | class StockSpanner
+T Every day comes a new price. For how many days in a row, up to today, was the price at most today's price?
+I A high price swallows all lower prices before it, together with their days.
+K Pile of (price, days). Swallow lower prices and add their days.
+O 1 on average | n
+class StockSpanner:
+    def __init__(self):
+        self.stack = []
+    def next(self, price):
+        days = 1  # Today counts as 1 day.
+        while self.stack and self.stack[-1][0] <= price:  # Is the price on top of the pile at most {price}?
+            days += self.stack.pop()[1]  # Swallow it. Now it is {days} day(s).
+        self.stack.append((price, days))
+        return days
+t ["StockSpanner","next","next","next","next","next","next","next"], [[],[100],[80],[60],[70],[60],[75],[85]] => [None,1,1,1,2,1,4,6]
+t ["StockSpanner","next"], [[],[5]]
+g (lambda V: (["StockSpanner"]+["next"]*len(V),[[]]+[[v] for v in V]))(L(1,8,1,9))
+B def brute(ops, vals):
+    P = [v[0] for v in vals[1:]]; out = [None]
+    for i in range(len(P)):
+        k = 0
+        while k <= i and P[i-k] <= P[i]: k += 1
+        out.append(k)
+    return out
+
+=== 402 | remove_kdigits(num, k)
+T Take k digits out of the number so that the rest is as small as possible.
+I From left to right: if a smaller digit comes, throw the bigger one in front of it away. Front places count the most.
+K Pile with rising digits. Pop bigger ones while k > 0.
+O n | n
+def remove_kdigits(num, k):
+    stack = []
+    for d in num:
+        while k > 0 and stack and stack[-1] > d:  # May we still remove ({k} left), and is the top bigger than {d}?
+            stack.pop()
+            k -= 1
+        stack.append(d)
+    if k > 0:  # Must we still remove {k} digit(s)?
+        stack = stack[:-k]  # Cut them off at the end.
+    return "".join(stack).lstrip("0") or "0"  # Drop zeros in front.
+t "1432219", 3 => "1219"
+t "10200", 1 => "200"
+t "10", 2 => "0"
+g (lambda s: (s, ri(0,len(s))))(str(ri(1,99999)))
+b str(min(int(''.join(c) or '0') for c in it.combinations(num,len(num)-k)))
+
+=== 907 | sum_subarray_mins(arr)
+T Take the smallest number of every part (next to each other). What is the sum of all these numbers?
+I Ask every number: for how many parts are you the smallest? That is (steps to the left) × (steps to the right).
+K Left reach × right reach × value, with a pile.
+O n | n
+def sum_subarray_mins(arr):
+    total = 0
+    stack = []
+    for i in range(len(arr) + 1):
+        x = arr[i] if i < len(arr) else float("-inf")  # The next number is {x}.
+        while stack and arr[stack[-1]] > x:  # Is the number on top of the pile bigger than {x}?
+            m = stack.pop()
+            left = m - (stack[-1] if stack else -1)  # {arr[m]} is the smallest for {left} start(s) ...
+            right = i - m  # ... and {right} end(s).
+            total += arr[m] * left * right  # {arr[m]} × {left} × {right} = {arr[m] * left * right}. Total: {total}.
+        stack.append(i)
+    return total % (10**9 + 7)
+t [3,1,2,4] => 17
+t [11,81,94,43,3] => 444
+t [5]
+g (L(1,7,1,9),)
+b sum(min(arr[i:j]) for i in range(len(arr)) for j in range(i+1,len(arr)+1))
+
+=== 2104 | sub_array_ranges(nums)
+T The range of a part is its biggest minus its smallest number. Add the ranges of all parts.
+I Fix the start and pull the end to the right. The biggest and the smallest number only need one look at the new one.
+K All starts, all ends, keep max and min on the way.
+O n² | 1
+def sub_array_ranges(nums):
+    total = 0
+    for i in range(len(nums)):
+        low = high = nums[i]  # Start with {nums[i]} alone.
+        for j in range(i + 1, len(nums)):
+            low = min(low, nums[j])
+            high = max(high, nums[j])  # In {nums[i:j + 1]} the smallest is {low}, the biggest {high}.
+            total += high - low  # Add {high} − {low} = {high - low}. Total: {total}.
+    return total
+P win:nums:i:j
+t [1,2,3] => 4
+t [1,3,3] => 4
+t [4,-2,-3,4,1] => 59
+g (L(1,7,-5,9),)
+b sum(max(nums[i:j])-min(nums[i:j]) for i in range(len(nums)) for j in range(i+1,len(nums)+1))
