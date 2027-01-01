@@ -1,5 +1,5 @@
-// Opens the app in Chromium and checks it.  Usage: node tests/check_app.js <part> [address]
-// Parts: crawl-mobile crawl-desktop crawl-big anim quest quest-big solve code offline use. A part can be split: crawl-mobile:1/3
+// Opens the app in Chromium and checks it.  Usage: node tests/check_app.cjs <part> [address]
+// Parts: crawl-mobile crawl-desktop crawl-big anim quest quest-big solve press code offline use. A part can be split: crawl-mobile:1/3
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const R = path.dirname(__dirname), [, , arg, URL0 = 'http://localhost:8123/'] = process.argv, [part, shard = '1/1'] = arg.split(':'), [I, N] = shard.split('/').map(Number), mine = L => L.filter((_, i) => i % N === I - 1), D = n => JSON.parse(fs.readFileSync(`${R}/public/data/${n}.json`, 'utf8'));
 const bad = []; let ok = 0; const is = (c, m) => { c ? ok++ : bad.push(m); };
@@ -17,7 +17,7 @@ const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/pub
     if (part === 'crawl-big') { await go(''); await p.evaluate(() => localStorage.setItem('dsa-step-by-step', JSON.stringify({ v: 1, size: 3, theme: 'dark', days: {} }))); await p.reload(); }
     const L = ['', 'plan', 'learn', 'learn/python', 'five', 'watch', 'practice', 'questions', 'cards', 'cards/due', 'quiz', 'quiz/mix', 'tests', 'code', 'books', 'words', 'search', 'search/tree', 'settings', 'python/cheat'];
     for (let i = 1; i <= 30; i++) L.push('day/' + i); for (let i = 1; i <= 21; i++) L.push('python/' + i); for (let i = 1; i <= 4; i++) L.push('tests/' + i);
-    T.forEach(t => ['', '/watch', '/read', '/remember', '/quiz', '/practice'].forEach(x => L.push('topic/' + t.id + x))); VIZ.forEach(v => L.push('watch/' + v.id)); SOL.forEach(s => L.push('q/' + s.n)); SOL.forEach(s => M45.includes(s.n) || part === 'crawl-mobile' ? L.push('solve/' + s.n) : 0); L.push('notes');
+    T.forEach(t => ['', '/watch', '/read', '/remember', '/quiz', '/practice'].forEach(x => L.push('topic/' + t.id + x))); VIZ.forEach(v => L.push('watch/' + v.id)); SOL.forEach(s => L.push('q/' + s.n)); SOL.forEach(s => M45.includes(s.n) || part === 'crawl-mobile' ? L.push('solve/' + s.n) : 0); L.push('notes', 'together');
     T.filter(t => t.cards).forEach(t => L.push('cards/' + t.id)); T.forEach(t => L.push('quiz/' + t.id));
     const links = new Map(), anchors = new Set([...L.map(x => '#/' + x), ...SOL.map(s => '#/solve/' + s.n)]);
     for (const h of mine(L)) {
@@ -34,14 +34,14 @@ const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/pub
       for (let k = 0; k < 4; k++) {
         if (k) { await p.evaluate(() => { document.querySelector('.own').open = true; document.querySelector('.own .rnd').click(); }); }
         const r = await p.evaluate(async () => {
-          const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top;
+          const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = st.offsetTop + st.offsetHeight, y0 = scrollY, ys = 0;
           for (;;) {
             n++; const w = st.getBoundingClientRect();
             for (const s of st.querySelectorAll('svg')) { const z = s.getBoundingClientRect(); if (z.right > w.right + 1 || z.left < w.left - 1) o.push('picture wider than the stage'); if (z.width / s.viewBox.baseVal.width < 0.6) o.push('picture very small ' + (z.width / s.viewBox.baseVal.width).toFixed(2)); for (const t of s.querySelectorAll('text')) { const a = t.getBoundingClientRect(); if (a.width && (a.right > z.right + 2 || a.left < z.left - 2 || a.bottom > z.bottom + 2 || a.top < z.top - 2)) o.push('text outside: ' + t.textContent); } }
-            const h = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top; if (Math.abs(h - h0) > 30) { o.push(`buttons jump ${Math.round(h - h0)}px`); h0 = h; }
+            const h = st.offsetTop + st.offsetHeight; if (Math.abs(scrollY - y0) > 2) { ys++; y0 = scrollY; } if (Math.abs(h - h0) > 30) { o.push(`buttons jump ${Math.round(h - h0)}px`); h0 = h; }
             if (!q('.say p').textContent) o.push('no sentence'); if (q('.nx').disabled) break; q('.nx').click();
           }
-          return { n, o: [...new Set(o)], size: q('.say .n').textContent, args: [...document.querySelectorAll('.own input')].map(i => i.value).join(' | ') };
+          if (ys > 2) o.push(`the page scrolls ${ys} times`); return { n, o: [...new Set(o)], size: q('.say .n').textContent, args: [...document.querySelectorAll('.own input')].map(i => i.value).join(' | ') };
         });
         steps += r.n; is(!r.o.length, `${v.id} (${r.args}): ${r.o.slice(0, 3).join('; ')}`); is(r.size === `Step ${r.n} of ${r.n}`, `${v.id}: ${r.size} but ${r.n}`);
       }
@@ -50,15 +50,15 @@ const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/pub
   // Every LeetCode question: step through its animation, then let Python make new steps for another example.
   if (part.startsWith('quest')) {
     let steps = 0, fresh = 0; const walk = () => p.evaluate(async () => {
-      const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top;
+      const o = [], q = s => document.querySelector(s), st = q('.stage'); let n = 0, h0 = st.offsetTop + st.offsetHeight, y0 = scrollY, ys = 0;
       for (;;) {
         n++; const w = st.getBoundingClientRect();
         for (const e of st.querySelectorAll('.wd')) { const z = e.getBoundingClientRect(); if (z.right > w.right + 1 || z.left < w.left - 1) o.push('picture wider than the stage: ' + e.className + ' ' + Math.round(z.width)); }
         for (const s of st.querySelectorAll('svg')) { const z = s.getBoundingClientRect(), k = z.width / s.viewBox.baseVal.width; if (k < 0.55) o.push('picture very small ' + k.toFixed(2)); for (const t of s.querySelectorAll('text')) { const a = t.getBoundingClientRect(); if (a.width && (a.right > z.right + 3 || a.left < z.left - 3 || a.bottom > z.bottom + 3 || a.top < z.top - 3)) o.push('text outside: ' + t.textContent); } }
-        const h = q('.ctl').getBoundingClientRect().top - q('.pl').getBoundingClientRect().top; if (Math.abs(h - h0) > 30 && st.offsetHeight < 420) { o.push(`buttons jump ${Math.round(h - h0)}px`); h0 = h; }
+        const h = st.offsetTop + st.offsetHeight; if (Math.abs(scrollY - y0) > 2) { ys++; y0 = scrollY; } if (Math.abs(h - h0) > 30 && st.offsetHeight < 420) { o.push(`buttons jump ${Math.round(h - h0)}px`); h0 = h; }
         const t = q('.say p').textContent; if (!t) o.push('no sentence'); if (/undefined|NaN|\[object|\$[a-z]\b/.test(st.textContent + t + q('.vars').textContent)) o.push('bad text: ' + (st.textContent + t).match(/.{0,20}(undefined|NaN|\[object|\$[a-z]\b).{0,20}/)?.[0]); if (!q('.cl .on')) o.push('no line marked'); if (q('.nx').disabled) break; q('.nx').click();
       }
-      return { n, o: [...new Set(o)], size: q('.say .n').textContent, last: q('.say p').textContent };
+      if (ys > 2) o.push(`the page scrolls ${ys} times`); return { n, o: [...new Set(o)], size: q('.say .n').textContent, last: q('.say p').textContent };
     });
     for (const s of mine(SOL)) {
       await go('q/' + s.n); let r = await walk(); steps += r.n; is(!r.o.length, `${s.n}: ${r.o.slice(0, 3).join('; ')}`); is(r.size === `Step ${r.n} of ${r.n}` && r.n === s.steps.length, `${s.n}: ${r.size} but ${r.n}`);
@@ -73,6 +73,25 @@ const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/pub
       await p.locator('textarea').fill(s.sol); await p.evaluate(() => (document.querySelector('.outx').innerHTML = '')); await p.locator('.go').click(); await p.waitForSelector('.outx h3, .outx .term .e', { timeout: 30000 }); const t = await p.locator('.outx').innerText(); is(/All \d+ tests passed/.test(t), `${s.n}: ${t.slice(0, 200)}`);
     } await go('practice'); is((await p.locator('main').innerText()).includes(`${mine(SOL).filter(s => M45.includes(s.n)).length} of 45 solved`), 'solved count');
   }
+  // ("Save as a file" downloads a file; the part "use" checks that.) Presses every single button on every kind of screen, each time on a fresh page: something has to happen, and nothing may break.
+  if (part === 'press') {
+    const P = ['', 'plan', 'day/9', 'learn', 'topic/arrays', 'topic/arrays/watch', 'topic/arrays/read', 'topic/arrays/remember', 'topic/arrays/quiz', 'topic/arrays/practice', 'python/5', 'python/cheat', 'watch', 'watch/binary-search', 'practice', 'questions', 'cards/hashing', 'cards/due', 'quiz/hashing', 'quiz/mix', 'tests/1', 'code', 'books', 'book/1/5', 'q/1', 'q/200', 'solve/1', 'notes', 'words', 'search/tree', 'settings', 'together', 'five']; let n = 0;
+    const sel = 'button:not(.thm),summary,select,[role=checkbox],input[type=range],input[type=checkbox]'; await p.addInitScript(() => { window.__o = []; window.open = u => { window.__o.push(u); return null; }; window.print = () => window.__o.push('print'); });
+    const ready = async h => { await go(h); await p.waitForFunction(() => document.querySelector('main h1,main .pages,main .fc')); await p.waitForTimeout(h.startsWith('book/') ? 1200 : 60); };
+    for (const h of mine(P)) {
+      await ready(h); const count = await p.evaluate(s => [...document.querySelectorAll('main ' + s.split(',').join(',main '))].filter(e => e.checkVisibility() && !e.disabled).length, sel);
+      const step = count > 60 ? Math.ceil(count / 60) : 1; // long lists repeat the same button
+      for (let i = 0; i < count; i += step) {
+        if (i) { await p.evaluate(() => localStorage.clear()); await ready(h); } const before = bad.length, r = await p.evaluate(async ([s, i]) => {
+          const e = [...document.querySelectorAll('main ' + s.split(',').join(',main '))].filter(e => e.checkVisibility() && !e.disabled)[i]; if (!e) return null; const name = (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 50), snap = () => document.body.innerHTML + location.hash + window.__o.length + document.activeElement?.className + [...document.querySelectorAll('details')].map(d => d.open) + [...document.querySelectorAll('input,select,textarea')].map(x => x.value + x.checked) + (document.querySelector('dialog')?.open || '') + scrollY + JSON.stringify(localStorage) + speechSynthesis?.speaking + speechSynthesis?.pending, a = snap();
+          if (e.tagName === 'SELECT') { const o = [...e.options].find(o => !o.selected); if (!o) return { name, ok: true }; e.value = o.value; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } else if (e.type === 'range') { e.value = e.max; e.dispatchEvent(new Event('input', { bubbles: true })); } else e.click();
+          for (let k = 0; k < 30; k++) { await new Promise(f => setTimeout(f, 50)); if (snap() !== a) break; } await new Promise(f => setTimeout(f, 60)); return { name, ok: snap() !== a, und: /undefined|NaN|\[object/.test(document.querySelector('main').innerText) };
+        }, [sel, i]).catch(e => (/navigat|context/i.test(e.message) ? { name: 'opens a page', ok: true } : { name: e.message, ok: false }));
+        if (!r) continue; n++; is(r.ok || r.name === 'Save as a file', `${h}: button "${r.name}" does nothing`); is(!r.und, `${h}: after "${r.name}": undefined/NaN in the text`); if (bad.length > before + 2) bad.splice(before + 2);
+      }
+    }
+    await go(''); for (const t of ['dark', 'light', 'dark']) { await p.locator('.thm').click(); const now = await p.evaluate(() => document.documentElement.dataset.theme); n++; is(['dark', 'light'].includes(now), 'theme button'); } console.log(n, 'buttons pressed');
+  }
   if (part === 'code') {
     await go('code'); let n = 0; const files = [...fs.readdirSync(R + '/public/data/topics').map(f => 'topics/' + f), ...fs.readdirSync(R + '/public/data/python').map(f => 'python/' + f)];
     const r = await p.evaluate(async files => { const Py = await import('./js/python.js'), o = []; let n = 0; for (const f of files) { const d = document.createElement('div'); d.innerHTML = await (await fetch('data/' + f)).text(); for (const b of d.querySelectorAll('[data-run]')) { const code = b.querySelector('.code').textContent, out = b.querySelector('.out').cloneNode(true); out.querySelectorAll('.ol').forEach(x => x.remove()); const x = await Py.run(code); n++; const a = (x.out || '').trimEnd() + (x.error ? '\n' + x.error : ''), w = out.textContent.trim(); if (a.trim() !== w) o.push([f, a.slice(0, 150), w.slice(0, 150), code.slice(0, 80)]); } } return { n, o }; }, files);
@@ -83,7 +102,7 @@ const T = D('topics').topics, Q = D('questions'), SOL = fs.readdirSync(`${R}/pub
   }
   if (part === 'offline') {
     // The offline list may only name files that are in git. One missing file stops offline use on the real site.
-    const inGit = new Set(require('child_process').execSync('git ls-files', { cwd: path.join(__dirname, '..') }).toString().split('\n')), extra = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'files.json'))).filter(f => f && f !== './' && f !== '/' && f !== '.' && !inGit.has(f)); is(!extra.length, 'files.json names files that are not in git: ' + extra);
+    const inGit = new Set(require('child_process').execSync('git ls-files', { cwd: path.join(__dirname, '..') }).toString().split('\n')), extra = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'files.json'))).filter(f => f !== './' && !inGit.has('public/' + f)); is(!extra.length, 'files.json names files that are not in git: ' + extra);
     await go(''); await p.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100)); }); is(await p.evaluate(() => !!navigator.serviceWorker.controller), 'no service worker');
     await go('settings'); await p.locator('.off').click(); await p.waitForFunction(() => /^Saved/.test(document.querySelector('.offs').textContent), null, { timeout: 90000 }); ok++;
     await c.setOffline(true); await p.reload(); await p.waitForSelector('main h1');

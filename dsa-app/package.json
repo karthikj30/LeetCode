@@ -1,0 +1,10 @@
+{
+  "name": "dsa-easy",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0",
+    "pg": "^8.23.1"
+  }
+}

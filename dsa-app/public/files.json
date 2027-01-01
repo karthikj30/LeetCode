@@ -10,6 +10,7 @@
 "js/extras.js",
 "js/harness.py",
 "js/input.js",
+"js/pair.js",
 "js/player.js",
 "js/practice.js",
 "js/python.js",

@@ -52,14 +52,17 @@ export function mount(el, v, o = {}) {
   const $ = s => el.querySelector(s), stage = $('.stage'), P = $('.pl'), rng = $('.scrub'), playB = $('.play'), W = () => Math.max(260, Math.min(stage.clientWidth - 20, 900));
   $('select').value = String(speed);
   const fill = () => { const T = A.texts(args); el.querySelectorAll('.own input').forEach((x, k) => (x.value = T[k])); };
-  const html = f => draw(f.w, W()), look = () => `stage${on ? ' live' : ''}${speed < 1000 ? ' fast' : ''}`;
+  let zoom = 1; const html = f => draw(f.w, W() / zoom), look = () => `stage${on ? ' live' : ''}${speed < 1000 ? ' fast' : ''}`;
   function size() {
-    // Keep the stage as high as its highest picture, so the buttons do not jump.
-    const t = document.createElement('div'); t.className = 'stage'; t.style.cssText = `position:absolute;visibility:hidden;width:${stage.clientWidth}px;min-height:0`; $('.lft').appendChild(t);
-    let h = 0; const n = Math.min(F.length, 70); for (let k = 0; k < n; k++) { t.innerHTML = html(F[Math.floor((k * (F.length - 1)) / Math.max(1, n - 1))]); h = Math.max(h, t.offsetHeight); }
-    t.remove(); stage.style.minHeight = Math.max(innerWidth < 600 ? 140 : 170, h) + 'px';
-    // The same for the sentence: keep room for the longest one.
+    // Keep room for the longest sentence, so the buttons do not jump.
     const p = $('.say p'), old = p.innerHTML; p.style.minHeight = ''; let m = 0; for (const f of [...F].sort((a, b) => b.note.length - a.note.length).slice(0, 5)) { p.textContent = f.note; m = Math.max(m, p.offsetHeight); } p.innerHTML = old; p.style.minHeight = m + 'px';
+    // The same for the highest picture. If it does not fit between the top and the buttons, it is drawn a little smaller.
+    const t = document.createElement('div'); t.className = 'stage'; $('.lft').appendChild(t); const n = Math.min(F.length, 70), room = innerHeight - $('.dock').offsetHeight - (P.classList.contains('full') ? 0 : matchMedia('(min-width:960px)').matches ? 70 : 132); let h = 0;
+    for (const z of [1, 0.9, 0.8, 0.72]) {
+      zoom = z; t.style.cssText = `position:absolute;visibility:hidden;width:${stage.clientWidth}px;min-height:0;--sz:${z}`; h = 0;
+      for (let k = 0; k < n; k++) { t.innerHTML = html(F[Math.floor((k * (F.length - 1)) / Math.max(1, n - 1))]); h = Math.max(h, t.offsetHeight); } if (h <= room) break;
+    }
+    t.remove(); stage.style.setProperty('--sz', zoom); stage.style.minHeight = Math.max(innerWidth < 600 ? 140 : 170, h) + 'px';
   }
   function go(k, now) {
     const from = i; i = Math.max(0, Math.min(F.length - 1, k)); const f = F[i], tmp = document.createElement('div'); tmp.innerHTML = html(f);
@@ -70,7 +73,7 @@ export function mount(el, v, o = {}) {
     const box = $('.cl'); let at = null; box.querySelectorAll('div').forEach(d => { const y = +d.dataset.l === f.line; d.classList.toggle('on', y); if (y) at = d; });
     if (at) { const a = at.offsetTop - box.offsetTop; if (box.scrollHeight > box.clientHeight + 4 && (a < box.scrollTop || a > box.scrollTop + box.clientHeight - 40)) box.scrollTop = a - 60; }
     if ($('.pw')) $('.pw').innerHTML = f.line ? `<b>Line ${f.line} in easy words:</b> ${esc(A.code[f.line - 1][1])}` : '<span class="g">The marked line shows what Python does now.</span>';
-    $('.bk1').disabled = i === 0; $('.nx').disabled = i === F.length - 1;
+    $('.bk1').disabled = $('.re').disabled = i === 0; $('.nx').disabled = i === F.length - 1;
     if (i === F.length - 1) { stop(1); if (from < i && !now) sparks(stage); if (o.onEnd) o.onEnd(v); }
   }
   const quiet = () => canSpeak && speechSynthesis.cancel(), rate = () => (speed > 3000 ? 0.85 : speed < 1000 ? 1.25 : 1);
@@ -81,7 +84,11 @@ export function mount(el, v, o = {}) {
   function step(k) { stop(); go(k); if (voice && i < F.length - 1) speak(F[i].note, rate()); }
   function set(a, frames) { args = a; F = frames; rng.max = F.length - 1; fill(); const u = new Set(); F.forEach(f => f.w.forEach(w => Object.values(w.st || {}).concat(Object.values(w.est || {})).forEach(x => u.add(x)))); $('.lg').innerHTML = Object.entries(LEG).filter(([k]) => u.has(k)).map(([k, t]) => `<span><i class="${k}"></i>${t}</span>`).join(''); stop(); i = 0; size(); go(0, 1); }
   // On a phone: bring the picture, the sentence and the buttons onto one screen.
-  const see = () => { if (P.classList.contains('full')) return; const b = $('.ctl').getBoundingClientRect(), t = P.getBoundingClientRect().top; if (b.bottom > innerHeight - 60 || t < 40 && t + stage.offsetHeight < innerHeight - 200) scrollTo({ top: t + scrollY - 64, behavior: 'smooth' }); };
+  // Is a part of the picture behind the buttons? Then scroll until as much as possible can be seen.
+  const see = () => {
+    if (P.classList.contains('full')) return; const top = 64, t = P.getBoundingClientRect().top, a = stage.getBoundingClientRect(), d = $('.dock').getBoundingClientRect(), room = innerHeight - (matchMedia('(min-width:960px)').matches ? 0 : 66) - d.height, to = a.top - t + a.height + top > room ? a.top : t;
+    if ((a.bottom > d.top + 6 || d.bottom > innerHeight + 4) && to > top + 6 || t < 40 && a.top < 40 && a.height < room - top) scrollTo({ top: to + scrollY - top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  };
   $('.nx').onclick = () => { step(i + 1); see(); }; $('.bk1').onclick = () => step(i - 1); $('.re').onclick = () => { step(0); }; playB.onclick = () => { play(); if (on) see(); };
   rng.oninput = () => { stop(); go(+rng.value); }; $('select').onchange = e => { speed = +e.target.value; if (o.onSpeed) o.onSpeed(speed); stage.className = look(); if (on) { stop(); play(); } };
   if (canSpeak) $('.vo').onclick = e => { voice = !voice; e.currentTarget.setAttribute('aria-pressed', voice); if (!voice) { quiet(); if (on) later(speed); } else if (on) wait(); else speak(F[i].note, rate()); };

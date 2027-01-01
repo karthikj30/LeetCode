@@ -13,7 +13,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin || r.headers.has('range')) return;
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || r.headers.has('range')) return;
   if (/\/(vendor|books)\//.test(u.pathname)) { e.respondWith(caches.match(r, { ignoreSearch: true }).then(x => x || fetch(r))); return; }
   e.respondWith((async () => {
     const c = await caches.open(SMALL), old = await c.match(r, { ignoreSearch: true }) || (r.mode === 'navigate' ? await c.match('index.html') : undefined);

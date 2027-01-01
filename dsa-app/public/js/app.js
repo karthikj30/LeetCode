@@ -7,6 +7,8 @@ import { defs } from './draw.js';
 import { runnable } from './editor.js';
 import * as P from './practice.js';
 import { extras } from './extras.js';
+import { together, homeLine } from './pair.js';
+import * as T from './together.js';
 import { books, reader, url as bookUrl } from './reader.js';
 
 const main = document.querySelector('main'), html = document.documentElement;
@@ -26,12 +28,14 @@ async function home() {
   const plan = await data('plan'), d = firstOpen(plan), done = plan.days.filter(x => S.days[x.d]).length, dq = dueQuestions().length, dc = dueCards().length, st = streak(), fresh = !S.use.length;
   main.innerHTML = `${fresh ? `<h1>Learn DSA from zero, in <span class="hl">easy English</span></h1><p class="lead">DSA means data structures and algorithms: how to store things, and how to find them fast. 30 days, 2 hours a day. You need no coding before you start.</p>` : `<h1>${d ? `Day ${d.d}: ${esc(names(d))}` : 'You finished the month!'}</h1>`}
   ${d ? `<div class="easy">${fresh ? `<h2>Day 1: ${esc(names(d))}</h2>` : ''}${d.t.filter(t => t[2]).map(t => `<p class="big" style="margin:8px 0"><b>${esc(t[0])}.</b> ${esc(t[2])}</p>`).join('') || `<p class="big">${d.test ? 'A lighter day. Finish what is open, then do the self-test.' : d.d === 29 ? 'Three questions without help, like in a real interview.' : 'Look back at the month and solve the hardest questions again.'}</p>`}<div class="row" style="margin-top:14px"><a class="btn" href="#/day/${d.d}">${Object.keys(S.steps).some(k => k.startsWith(d.d + '.')) ? 'Go on with' : 'Start'} Day ${d.d}</a><span class="g">about ${d.sum} minutes</span></div></div>` : `<div class="easy"><p class="big">Now finish the rest of Blind 75, week by week.</p><a class="btn" href="#/plan">See weeks 5 to 8</a></div>`}
+  <div class="pln"></div>
   ${dq || dc ? `<section class="sec"><h2>Do again today</h2><p>You forget less if you do it once more after some days.</p><div class="row">${dq ? `<a class="btn alt" href="#/practice">${count(dq, 'question')}</a>` : ''}${dc ? `<a class="btn alt" href="#/cards/due">${count(dc, 'card')}</a>` : ''}</div></section>` : ''}
   <section class="sec"><h2>Your 30 days</h2><p class="g">${done} of 30 days done${st > 1 ? ` · you learned ${st} days in a row` : ''}</p>${month(plan, d?.d)}<a href="#/plan">See the whole plan</a></section>
   <section class="sec"><h2>${fresh ? 'Look around first' : 'More'}</h2><ul class="list">
    <li><a class="it" href="#/five"><span class="tx"><b>DSA in five pictures</b><small>The big idea in two minutes</small></span></a></li>
    <li><a class="it" href="#/watch/binary-search"><span class="tx"><b>Watch an animation</b><small>Find a number in a sorted list, step by step</small></span></a></li>
-   <li><a class="it" href="#/words"><span class="tx"><b>Word list</b><small>Every technical word in one easy sentence</small></span></a></li></ul></section>`;
+   <li><a class="it" href="#/words"><span class="tx"><b>Word list</b><small>Every technical word in one easy sentence</small></span></a></li>
+   <li><a class="it" href="#/together"><span class="tx"><b>Learn with a partner</b><small>See each other's progress, help each other, watch videos together</small></span></a></li></ul></section>`; homeLine(main.querySelector('.pln'));
 }
 
 async function planPage() {
@@ -149,8 +153,8 @@ async function settings() {
   main.innerHTML = `<h1>Settings</h1><section class="sec"><h2>Text size</h2>${pick('Size', [[1, 'Normal'], [2, 'Bigger'], [3, 'Biggest']], S.size || 1)}</section><section class="sec"><h2>Colours</h2>${pick('Theme', [['', 'Like my device'], ['light', 'Light'], ['dark', 'Dark']], S.theme)}</section>
   <section class="sec"><h2>Use it without internet</h2><p>The lessons, animations and quizzes are saved by themselves. Python and the four books are bigger, about 33 MB. Save them once, best with Wi-Fi.</p><button class="btn off">Save Python and the books</button><p class="offs" role="status"></p></section>
   <section class="sec"><h2>Put it on your phone</h2><p><b>Android, Chrome:</b> open the menu ⋮ and tap "Install app" or "Add to Home screen".<br><b>iPhone, Safari:</b> tap the share button, then "Add to Home Screen".</p><button class="btn alt inst" hidden>Install now</button></section>
-  <section class="sec"><h2>Your progress</h2><p>It is saved only on this device, in this browser. To take it to another device, save it as a file and open the file there.</p><div class="row"><button class="btn alt ex">Save as a file</button><label class="btn alt">Open a file<input type="file" accept="application/json,.json" class="vh im"></label><button class="btn alt rs">Delete my progress</button></div></section>
-  <section class="sec"><h2>About</h2><p>DSA Easy teaches data structures and algorithms in Python. The lessons come from the four books in this app; each book names its sources. There is no account, no advertising and no tracking.</p><p>Parts made by others: <a href="vendor/pdfjs/LICENSE">PDF.js</a> by Mozilla shows the books, <a href="vendor/pyodide/LICENSE">Pyodide</a> runs Python in the browser, and the font is <a href="fonts/OFL.txt">Atkinson Hyperlegible</a> by the Braille Institute.</p></section>`;
+  <section class="sec"><h2>Your progress</h2><p>${T.signedIn() ? 'You are signed in, so it is also saved online. You have it on every device where you sign in.' : 'It is saved only on this device, in this browser. To have it on all your devices, <a href="#/together">sign in</a>, or save it as a file and open the file there.'}</p><div class="row"><button class="btn alt ex">Save as a file</button><label class="btn alt">Open a file<input type="file" accept="application/json,.json" class="vh im"></label><button class="btn alt rs">Delete my progress</button></div></section>
+  <section class="sec"><h2>About</h2><p>DSA Easy teaches data structures and algorithms in Python. The lessons come from the four books in this app; each book names its sources. There is no advertising and no tracking. You need no account; only if you sign in to learn with a partner, your progress, shared notes and messages are saved online.</p><p>Parts made by others: <a href="vendor/pdfjs/LICENSE">PDF.js</a> by Mozilla shows the books, <a href="vendor/pyodide/LICENSE">Pyodide</a> runs Python in the browser, and the font is <a href="fonts/OFL.txt">Atkinson Hyperlegible</a> by the Braille Institute.</p></section>`;
   const all = (s, f) => main.querySelectorAll(s).forEach(b => (b.onclick = () => { f(b); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); look(); }));
   all('[data-size]', b => (S.size = +b.dataset.size)); all('[data-theme]', b => (S.theme = b.dataset.theme));
   const off = main.querySelector('.off'), os = main.querySelector('.offs');
@@ -161,13 +165,13 @@ async function settings() {
   }
   main.querySelector('.ex').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.href = u; a.download = `dsa-easy-progress-${day()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   main.querySelector('.im').onchange = async e => { try { const f = e.target.files[0]; if (!f || !confirm('Replace the progress on this device with the file?')) return; restore(await f.text()); look(); toast('Your progress is here.'); } catch (x) { toast(x instanceof SyntaxError ? 'This is not a progress file from this app.' : x.message); } e.target.value = ''; };
-  main.querySelector('.rs').onclick = () => { if (confirm('Delete all ticks, cards and code on this device? You cannot undo this.')) { reset(); toast('Deleted.'); } };
+  main.querySelector('.rs').onclick = () => { if (confirm(T.signedIn() ? 'Delete all ticks, cards and code, here and online? You cannot undo this.' : 'Delete all ticks, cards and code on this device? You cannot undo this.')) { reset(); toast('Deleted.'); } };
   const ins = main.querySelector('.inst'); if (inst) { ins.hidden = false; ins.onclick = async () => { inst.prompt(); inst = null; ins.hidden = true; }; }
 }
 let inst = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); inst = e; });
 
 /* ---- router ---- */
-const R = { '': [home, 'Today', 'today'], five: [five, 'DSA in five pictures', 'learn'], plan: [planPage, 'The plan', 'today'], day: [dayPage, 'Day', 'today'], learn: [learn, 'Learn', 'learn'], topic: [topic, 'Topic', 'learn'], python: [python, 'Python', 'learn'], watch: [watch, 'See it move', 'watch'], practice: [() => P.practice(main), 'Practice', 'practice'], solve: [n => P.solvePage(main, n), 'Solve', 'practice'], q: [n => P.qPage(main, n, player), 'Question', 'practice'], notes: [() => P.notes(main), 'My notes', 'practice'], questions: [() => P.questions(main), 'All questions', 'practice'], cards: [n => P.cards(main, n), 'Flashcards', 'practice'], quiz: [n => P.quiz(main, n), 'Quiz', 'practice'], tests: [n => P.tests(main, n), 'Self-tests', 'practice'], code: [() => P.playground(main), 'Python page', 'practice'], books: [() => books(main), 'Books', 'books'], book: [null, 'Book', 'books'], words: [words, 'Word list', 'today'], search: [search, 'Search', ''], settings: [settings, 'Settings', ''] };
+const R = { '': [home, 'Today', 'today'], five: [five, 'DSA in five pictures', 'learn'], plan: [planPage, 'The plan', 'today'], day: [dayPage, 'Day', 'today'], learn: [learn, 'Learn', 'learn'], topic: [topic, 'Topic', 'learn'], python: [python, 'Python', 'learn'], watch: [watch, 'See it move', 'watch'], practice: [() => P.practice(main), 'Practice', 'practice'], solve: [n => P.solvePage(main, n), 'Solve', 'practice'], q: [n => P.qPage(main, n, player), 'Question', 'practice'], notes: [() => P.notes(main), 'My notes', 'practice'], questions: [() => P.questions(main), 'All questions', 'practice'], cards: [n => P.cards(main, n), 'Flashcards', 'practice'], quiz: [n => P.quiz(main, n), 'Quiz', 'practice'], tests: [n => P.tests(main, n), 'Self-tests', 'practice'], code: [() => P.playground(main), 'Python page', 'practice'], books: [() => books(main), 'Books', 'books'], book: [null, 'Book', 'books'], words: [words, 'Word list', 'today'], together: [c => together(main, c), 'Together', 'together'], search: [search, 'Search', ''], settings: [settings, 'Settings', ''] };
 const pos = new Map(); let last = null, clicked = false;
 history.scrollRestoration = 'manual';
 addEventListener('click', e => { const a = e.target.closest?.('a[href^="#/"]'); if (a) { pos.set(location.hash, scrollY); clicked = true; if (a.getAttribute('href') === location.hash) route(); } }, true);
@@ -186,6 +190,8 @@ async function route() {
   if (last !== null && k !== 'search' && !main.contains(document.activeElement)) main.focus({ preventScroll: true }); last = location.hash; html.dataset.at = last || '#/';
 }
 document.querySelector('.skip').onclick = e => { e.preventDefault(); main.focus(); };
-addEventListener('hashchange', route); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
+addEventListener('hashchange', route);
+// Progress from another device arrived: draw the lists again, but never a page where somebody is typing or watching.
+addEventListener('dsa-progress', () => { if (/^(#\/?(plan|learn.*|practice|notes|questions)?)?$/.test(location.hash) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) { const y = scrollY; route().then(() => scrollTo(0, y)); } }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
 document.body.insertAdjacentHTML('beforeend', defs); look(); route();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
