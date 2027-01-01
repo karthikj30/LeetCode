@@ -1,0 +1,725 @@
+=== 12 | int_to_roman(num)
+T Write a number with Roman signs. 1994 becomes MCMXCIV.
+I Pay with coins: always take the biggest coin that still fits. Here the coins are M, CM, D, CD and so on.
+K Biggest sign first. Put 900, 400, 90, 40, 9 and 4 into the list too.
+O 1 | 1
+def int_to_roman(num):
+    values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]
+    signs = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
+    out = ""
+    for value, sign in zip(values, signs):
+        while num >= value:  # Does {value} ({sign}) fit into {num}?
+            out += sign  # Write {sign}. Now we have {out}.
+            num -= value  # {num} is left.
+    return out
+P hide:values,signs
+t 1994 => "MCMXCIV"
+t 3749 => "MMMDCCXLIX"
+t 58 => "LVIII"
+t 9 => "IX"
+g (ri(1,3999),)
+b ["","M","MM","MMM"][num//1000]+["","C","CC","CCC","CD","D","DC","DCC","DCCC","CM"][num//100%10]+["","X","XX","XXX","XL","L","LX","LXX","LXXX","XC"][num//10%10]+["","I","II","III","IV","V","VI","VII","VIII","IX"][num%10]
+
+=== 68 | full_justify(words, width)
+T Write the words in lines. Every line must be exactly width letters long: fill the gaps between the words with spaces, as evenly as possible, the left gaps first. The last line has normal gaps.
+I A shelf that must look full: put in as many books as fit, then push them apart until the last one touches the wall.
+K Collect words until the next one does not fit. Then hand out the spaces one by one, from left to right, again and again.
+O all letters | width
+def full_justify(words, width):
+    lines = []
+    line, size = [], 0
+    for word in words:
+        if size + len(line) + len(word) > width:  # Is the line too short for {word}?
+            gaps = max(1, len(line) - 1)  # The line is full. It has {gaps} gap(s) to fill.
+            for i in range(width - size):
+                line[i % gaps] += " "  # One more space goes into gap {i % gaps + 1}.
+            lines.append("".join(line))  # This line is ready: {lines[-1]}.
+            line, size = [], 0
+        line.append(word)  # {word} goes into the line.
+        size += len(word)
+    lines.append(" ".join(line).ljust(width))  # The last line: normal gaps, the rest is empty.
+    return lines
+P hide:words
+t ["This","is","an","example","of","text","justification."], 16 => ["This    is    an","example  of text","justification.  "]
+t ["What","must","be","acknowledgment","shall","be"], 16 => ["What   must   be","acknowledgment  ","shall be        "]
+t ["a"], 3 => ["a  "]
+a ["I","am","a","cat","and","you"], 7
+g ([W(1,5) for _ in range(ri(1,7))],ri(5,12))
+B def brute(words, width):
+    out = []; i = 0
+    while i < len(words):
+        j = i; n = -1
+        while j < len(words) and n + 1 + len(words[j]) <= width: n += 1 + len(words[j]); j += 1
+        L = words[i:j]; free = width - sum(map(len, L))
+        if j == len(words) or len(L) == 1: s = ' '.join(L)
+        else:
+            q, r = divmod(free, len(L) - 1); s = ''.join(w + ' ' * (q + (k < r)) for k, w in enumerate(L[:-1])) + L[-1]
+        out.append(s + ' ' * (width - len(s))); i = j
+    return out
+
+=== 224 | calculate(s)
+T Compute a text like "(1+(4+5+2)-3)+(6+8)". It has numbers, plus, minus, brackets and spaces.
+I You work on a sheet of paper. A bracket opens: put the sheet on a pile and start a new one. The bracket closes: take the old sheet back and add your result to it.
+K "(" saves the total and the sign on a pile. ")" takes them back.
+O n | n
+def calculate(s):
+    stack = []
+    total, sign, number = 0, 1, 0
+    for c in s:
+        if c.isdigit():
+            number = number * 10 + int(c)  # The number is {number} now.
+        elif c == "+" or c == "-":  # Is {c} a plus or a minus?
+            total += sign * number  # The number is complete. Total: {total}.
+            number = 0
+            sign = 1 if c == "+" else -1  # The next number counts as {sign}.
+        elif c == "(":
+            stack.append((total, sign))  # Save the total {total} and the sign {sign}.
+            total, sign = 0, 1  # Start new inside the bracket.
+        elif c == ")":
+            total += sign * number  # The bracket is worth {total}.
+            number = 0
+            before, sign = stack.pop()  # Before the bracket we had {before}.
+            total = before + sign * total  # Together: {total}.
+    return total + sign * number
+t "(1+(4+5+2)-3)+(6+8)" => 23
+t "1 + 1" => 2
+t " 2-1 + 2 " => 3
+t "- (3 + (2 - 1))" => -4
+t "7" => 7
+a "12-(4+5)"
+g ((lambda f: f(f,2))(lambda f,d: "".join((pick("+-") if i else pick(["","","-"]))+(str(ri(0,30)) if d==0 or ri(0,2) else "("+f(f,d-1)+")")+pick(["",""," "]) for i in range(ri(1,3)))),)
+B def brute(s): return eval(s.replace(' ', '').replace('00', '0'))
+
+=== 227 | calculate(s)
+T Compute a text like "3+2*2". It has numbers, + − * / and spaces, but no brackets. Division cuts off the part after the point.
+I Shopping: 2 boxes of 3 eggs are worked out at once. Everything else goes on the bill, and you add up the bill at the end.
+K + and −: put the number on the pile. * and /: work with the top number at once. At the end: the sum of the pile.
+O n | n
+def calculate(s):
+    stack = []
+    number, sign = 0, "+"
+    s += "+"  # One more sign at the end, so that the last number is worked out too.
+    for c in s:
+        if c == " ":
+            continue
+        if c.isdigit():
+            number = number * 10 + int(c)  # The number is {number} now.
+            continue
+        if sign == "+":  # The number {number} is complete. Is the sign before it a plus?
+            stack.append(number)
+        elif sign == "-":
+            stack.append(-number)  # Minus: put {-number} on the pile.
+        elif sign == "*":
+            stack.append(stack.pop() * number)  # Times {number}: the top becomes {stack[-1]}.
+        else:
+            stack.append(int(stack.pop() / number))  # Divided by {number}: the top becomes {stack[-1]}.
+        number, sign = 0, c
+    return sum(stack)  # Add up the pile.
+t "3+2*2" => 7
+t " 3/2 " => 1
+t " 3+5 / 2 " => 5
+t "14-3/2" => 13
+t "42" => 42
+g (str(ri(0,20))+"".join(pick(["","",""," "])+pick("+-*/")+str(ri(1,12)) for _ in range(ri(0,5))),)
+b eval(s.replace('/','//'))
+
+=== 273 | number_to_words(num)
+T Write a number in English words. 1234 becomes "One Thousand Two Hundred Thirty Four".
+I You read a long number in groups of three: 12 · 345 · 678. Each group is read the same way, then you say its name: million, thousand.
+K Cut off three digits at a time. One small helper reads a number below 1000.
+O digits | 1
+def number_to_words(num):
+    ones = "One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen".split()
+    tens = "Ten Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety".split()
+    def say(n):
+        if n == 0:  # Is nothing left to say?
+            return []
+        if n < 20:  # Is {n} one single word?
+            return [ones[n - 1]]
+        if n < 100:  # Is {n} below 100?
+            return [tens[n // 10 - 1]] + say(n % 10)  # {n // 10} ten(s), then {n % 10}.
+        return [ones[n // 100 - 1], "Hundred"] + say(n % 100)  # {n // 100} hundred, then {n % 100}.
+    if num == 0:  # Is the number 0?
+        return "Zero"
+    words = []
+    for name in ["", "Thousand", "Million", "Billion"]:
+        group = num % 1000  # The last three digits: {group}.
+        if group:  # Is there something in this group?
+            words = say(group) + ([name] if name else []) + words  # Now we have: {" ".join(words)}.
+        num = num // 1000  # Cut them off. {num} is left.
+    return " ".join(words)
+P hide:ones,tens
+t 1234 => "One Thousand Two Hundred Thirty Four"
+t 123 => "One Hundred Twenty Three"
+t 12345 => "Twelve Thousand Three Hundred Forty Five"
+t 1234567 => "One Million Two Hundred Thirty Four Thousand Five Hundred Sixty Seven"
+t 100000000 => "One Hundred Million"
+t 0 => "Zero"
+g (pick([ri(0,99),ri(0,9999),ri(0,2**31-1),ri(1,9)*1000,ri(1,2)*10**9+ri(0,9)]),)
+B def brute(num):
+    A = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']; Z = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
+    def f(n):
+        for v, w in ((10**9, 'Billion'), (10**6, 'Million'), (1000, 'Thousand'), (100, 'Hundred')):
+            if n >= v: return f'{f(n // v)} {w} {f(n % v)}'.strip()
+        return A[n] if n < 20 else f'{Z[n // 10]} {A[n % 10]}'.strip()
+    return f(num) or 'Zero'
+
+=== 307 | class NumArray
+T A list of numbers that can change. update(i, value) writes a new number. sumRange(left, right) gives the sum from place left to place right. Both must be fast.
+I A company: every boss knows the sum of their two workers. If one number changes, only the bosses above it need to know.
+K A tree in a list: the bosses of place i sit at i // 2. Change: go up. Sum: pick whole blocks from both sides.
+O log n | n
+class NumArray:
+    def __init__(self, nums):
+        self.n = len(nums)
+        self.tree = [0] * self.n + nums  # The numbers sit in the second half.
+        for i in range(self.n - 1, 0, -1):
+            self.tree[i] = self.tree[2 * i] + self.tree[2 * i + 1]  # Boss {i} adds up its two workers: {tree[i]}.
+    def update(self, i, value):
+        i += self.n  # In the tree, this number sits at place {i}.
+        self.tree[i] = value
+        while i > 1:  # Is there a boss above place {i}?
+            i //= 2
+            self.tree[i] = self.tree[2 * i] + self.tree[2 * i + 1]  # Boss {i} adds again: {tree[i]}.
+    def sumRange(self, left, right):
+        left += self.n
+        right += self.n + 1
+        total = 0
+        while left < right:  # Is there still something between {left} and {right}?
+            if left % 2 == 1:  # Is place {left} a right worker? Then its boss knows too much.
+                total += self.tree[left]  # Take {tree[left]} itself. Total: {total}.
+                left += 1
+            if right % 2 == 1:  # Does the end cut a pair at place {right}?
+                right -= 1
+                total += self.tree[right]  # Take {tree[right]} itself. Total: {total}.
+            left //= 2  # Go one floor up.
+            right //= 2
+        return total
+t ["NumArray","sumRange","update","sumRange"], [[[1,3,5]],[0,2],[1,2],[0,2]] => [None,9,None,8]
+t ["NumArray","sumRange","update","sumRange"], [[[7]],[0,0],[0,4],[0,0]] => [None,7,None,4]
+a ["NumArray","sumRange","update","sumRange"], [[[1,3,5,2]],[1,3],[1,4],[0,2]]
+g (lambda a,o: (["NumArray"]+o,[[a]]+[([ri(0,len(a)-1),ri(-9,9)] if x=="update" else sorted([ri(0,len(a)-1),ri(0,len(a)-1)])) for x in o]))(L(1,8,-9,9),[pick(["update","sumRange","sumRange"]) for _ in range(ri(2,6))])
+B def brute(ops, vals):
+    a = list(vals[0][0]); out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'update': a[v[0]] = v[1]; out.append(None)
+        else: out.append(sum(a[v[0]:v[1] + 1]))
+    return out
+
+=== 359 | class Logger
+T Messages come in. The same message may be printed only once in 10 seconds. should_print(time, message) says True if it may be printed now.
+I A child asks for sweets. "Yes, and the next time in 10 minutes." You only remember the time from which the answer is yes again.
+K For each message, save the time from which it may come again.
+O 1 | different messages
+class Logger:
+    def __init__(self):
+        self.wait = {}
+    def should_print(self, time, message):
+        if time < self.wait.get(message, 0):  # Second {time}: must {message} still wait?
+            return False
+        self.wait[message] = time + 10  # {message} is printed. Again from second {wait[message]}.
+        return True
+t ["Logger","should_print","should_print","should_print","should_print","should_print","should_print"], [[],[1,"foo"],[2,"bar"],[3,"foo"],[8,"bar"],[10,"foo"],[11,"foo"]] => [None,True,True,False,False,False,True]
+t ["Logger","should_print"], [[],[0,"a"]] => [None,True]
+g (lambda T: (["Logger"]+["should_print"]*len(T),[[]]+[[x,pick("ab")] for x in sorted(T)]))(L(1,7,0,30))
+B def brute(ops, vals):
+    P = []; out = [None]
+    for t, m in vals[1:]:
+        ok = not any(x == m and t - u < 10 for u, x in P); out.append(ok)
+        if ok: P.append((t, m))
+    return out
+
+=== 362 | class HitCounter
+T Count the visits of a website. hit(time) is one visit. get_hits(time) says how many visits there were in the last 300 seconds.
+I People in a waiting room who leave after 300 seconds. Before you count, send the old ones at the front home.
+K A line (queue): new visits at the end, old ones out at the front.
+O 1 on average | visits
+from collections import deque
+class HitCounter:
+    def __init__(self):
+        self.line = deque()
+    def hit(self, time):
+        self.line.append(time)  # A visit at second {time}.
+    def get_hits(self, time):
+        while self.line and self.line[0] <= time - 300:  # Is somebody at the front too old ({time - 300} or earlier)?
+            self.line.popleft()
+        return len(self.line)  # {len(line)} visit(s) in the last 300 seconds.
+t ["HitCounter","hit","hit","hit","get_hits","hit","get_hits","get_hits"], [[],[1],[2],[3],[4],[300],[300],[301]] => [None,None,None,None,3,None,4,3]
+t ["HitCounter","get_hits"], [[],[5]] => [None,0]
+g (lambda T: (["HitCounter"]+[pick(["hit","hit","get_hits"]) for _ in T]+["get_hits"],[[]]+[[x] for x in sorted(T)]+[[max(T)+ri(0,300)]]))(L(1,7,1,900))
+B def brute(ops, vals):
+    H = []; out = [None]
+    for o, (t,) in zip(ops[1:], vals[1:]):
+        if o == 'hit': H.append(t); out.append(None)
+        else: out.append(sum(t - 300 < h <= t for h in H))
+    return out
+
+=== 380 | class RandomizedSet
+T A bag without repeats: insert(x), remove(x) and get_random(), which gives any item by chance. Each one must take the same short time, no matter how full the bag is.
+I Numbered chairs without a gap. If somebody leaves, the person on the last chair moves to the free chair. So you can always draw a chair number.
+K A list for the draw, a dictionary for the places. Remove: put the last item into the gap.
+O 1 on average | n
+import random
+class RandomizedSet:
+    def __init__(self):
+        self.items = []
+        self.place = {}
+    def insert(self, x):
+        if x in self.place:  # Is {x} already in the bag?
+            return False
+        self.place[x] = len(self.items)  # {x} gets place {place[x]}.
+        self.items.append(x)
+        return True
+    def remove(self, x):
+        if x not in self.place:  # Is {x} missing?
+            return False
+        i = self.place.pop(x)  # {x} sits at place {i}.
+        last = self.items.pop()  # Take the last item, {last}, out.
+        if last != x:  # Is the last item not {x} itself?
+            self.items[i] = last  # {last} moves into the gap at place {i}.
+            self.place[last] = i
+        return True
+    def get_random(self):
+        return random.choice(self.items)  # Draw one by chance.
+V def valid(args, got, want):
+    S = set()
+    for o, v, g in zip(args[0][1:], args[1][1:], got[1:]):
+        if o == 'get_random':
+            if g not in S: return False
+        else:
+            w = (v[0] not in S) if o == 'insert' else (v[0] in S); (S.add if o == 'insert' else S.discard)(v[0])
+            if g is not w: return False
+    return len(got) == len(args[0])
+t ["RandomizedSet","insert","remove","insert","get_random","remove","insert","get_random"], [[],[1],[2],[2],[],[1],[2],[]] => [None,True,False,True,2,True,False,2]
+t ["RandomizedSet","insert","get_random"], [[],[5],[]] => [None,True,5]
+a ["RandomizedSet","insert","insert","insert","insert","remove","remove"], [[],[4],[7],[9],[7],[4],[5]]
+g (lambda o: (["RandomizedSet","insert"]+o+["insert","get_random"],[[],[1]]+[[ri(1,4)] for _ in o]+[[5],[]]))([pick(["insert","insert","remove"]) for _ in range(ri(1,7))])
+
+=== 394 | decode_string(s)
+T "3[ab]" means: write ab three times. Brackets can be inside brackets. Give back the full text.
+I A note inside an envelope inside an envelope. Open the inner one, copy it as often as it says, and put the copies back into the outer one.
+K "[" puts the text so far and the number on a pile. "]" takes them back and repeats.
+O length of the answer | length of the answer
+def decode_string(s):
+    stack = []
+    text, number = "", 0
+    for c in s:
+        if c.isdigit():
+            number = number * 10 + int(c)  # Repeat {number} times.
+        elif c == "[":
+            stack.append((text, number))  # Save the text so far, {text}, and the number {number}.
+            text, number = "", 0  # Start with an empty text inside the bracket.
+        elif c == "]":
+            before, times = stack.pop()
+            text = before + text * times  # {times} copies, and {before} in front: {text}.
+        else:
+            text += c  # The text is {text}.
+    return text
+t "3[a]2[bc]" => "aaabcbc"
+t "3[a2[c]]" => "accaccacc"
+t "2[abc]3[cd]ef" => "abcabccdcdcdef"
+t "abc" => "abc"
+a "2[a3[b]]c"
+g ((lambda f: f(f,2))(lambda f,d: "".join(W(1,2) if d==0 or ri(0,1) else str(ri(1,3))+"["+f(f,d-1)+"]" for _ in range(ri(1,2)))),)
+B def brute(s):
+    while '[' in s: s = re.sub(r'(\d+)\[([a-z]*)\]', lambda m: m[2] * int(m[1]), s)
+    return s
+
+=== 403 | can_cross(stones)
+T A frog sits on the first stone of a river. Its first jump is 1 long. After a jump of length j, the next one can be j − 1, j or j + 1 long. Can it reach the last stone?
+I On every stone, the frog writes down how long its jump to this stone was. So every stone knows which jumps are possible from there.
+K One dictionary: stone → all jump lengths that arrive there.
+O n² | n²
+def can_cross(stones):
+    jumps = {stone: set() for stone in stones}
+    jumps[0].add(0)
+    for stone in stones:
+        for last in sorted(jumps[stone]):  # The frog came to stone {stone} with a jump of {last}.
+            for jump in (last - 1, last, last + 1):
+                if jump > 0 and stone + jump in jumps:  # Is there a stone at {stone} + {jump} = {stone + jump}?
+                    jumps[stone + jump].add(jump)  # The frog can land on {stone + jump}.
+    return len(jumps[stones[-1]]) > 0  # Did a jump arrive at the last stone?
+t [0,1,3,5,6,8,12,17] => True
+t [0,1,2,3,4,8,9,11] => False
+t [0,1] => True
+t [0,2] => False
+a [0,1,3,4,6]
+g ([0]+sorted(U(1,8,1,12)),)
+B def brute(stones):
+    S = set(stones)
+    def go(p, j): return p == stones[-1] or any(k > 0 and p + k in S and go(p + k, k) for k in (j - 1, j, j + 1))
+    return go(0, 0)
+
+=== 622 | class MyCircularQueue
+T A waiting line with only k places. en_queue(x) puts x at the end, de_queue() takes the first one out. Both say True if it worked. front() and rear() show the first and the last one (−1 if empty). is_empty() and is_full() say yes or no.
+I Chairs in a circle. Nobody has to move up: only the sign "first" goes on to the next chair.
+K Save the place of the first one and the size. The next free place is (first + size) % k.
+O 1 | k
+class MyCircularQueue:
+    def __init__(self, k):
+        self.box = [None] * k
+        self.first = 0
+        self.size = 0
+    def en_queue(self, x):
+        if self.is_full():
+            return False
+        i = (self.first + self.size) % len(self.box)  # The next free place is {i}.
+        self.box[i] = x
+        self.size += 1
+        return True
+    def de_queue(self):
+        if self.is_empty():
+            return False
+        self.box[self.first] = None  # The first one goes.
+        self.first = (self.first + 1) % len(self.box)  # Now the first one sits at place {first}.
+        self.size -= 1
+        return True
+    def front(self):
+        return -1 if self.is_empty() else self.box[self.first]
+    def rear(self):
+        return -1 if self.is_empty() else self.box[(self.first + self.size - 1) % len(self.box)]
+    def is_empty(self):
+        return self.size == 0  # {size} of {len(box)} places are taken.
+    def is_full(self):
+        return self.size == len(self.box)  # {size} of {len(box)} places are taken.
+P ptr:box:first
+t ["MyCircularQueue","en_queue","en_queue","en_queue","en_queue","rear","is_full","de_queue","en_queue","rear"], [[3],[1],[2],[3],[4],[],[],[],[4],[]] => [None,True,True,True,False,3,True,True,True,4]
+t ["MyCircularQueue","front","is_empty","de_queue"], [[1],[],[],[]] => [None,-1,True,False]
+g (lambda o: (["MyCircularQueue"]+o,[[ri(1,3)]]+[[ri(0,9)] if x=="en_queue" else [] for x in o]))([pick(["en_queue","en_queue","en_queue","de_queue","de_queue","front","rear","is_empty","is_full"]) for _ in range(ri(2,9))])
+B def brute(ops, vals):
+    k = vals[0][0]; Q = []; out = [None]
+    for o, v in zip(ops[1:], vals[1:]):
+        if o == 'en_queue': ok = len(Q) < k; Q += v if ok else []; out.append(ok)
+        elif o == 'de_queue': ok = bool(Q); Q = Q[1:]; out.append(ok)
+        else: out.append({'front': Q[0] if Q else -1, 'rear': Q[-1] if Q else -1, 'is_empty': not Q, 'is_full': len(Q) == k}[o])
+    return out
+
+=== 692 | top_k_frequent(words, k)
+T Which k words come most often? The most frequent word comes first. Equally often: in the order of the alphabet.
+I An election with names: most votes first. Two people with the same number of votes stand in the order of the alphabet.
+K Sort by the pair (−count, word).
+O n log n | n
+def top_k_frequent(words, k):
+    count = {}
+    for word in words:
+        count[word] = count.get(word, 0) + 1  # {word} has {count[word]} vote(s).
+    order = sorted(count, key=lambda w: (-count[w], w))  # Most votes first, then the alphabet: {order}.
+    return order[:k]  # Take the first {k}.
+P text:order
+t ["i","love","leetcode","i","love","coding"], 2 => ["i","love"]
+t ["the","day","is","sunny","the","the","the","sunny","is","is"], 4 => ["the","is","sunny","day"]
+t ["b","a"], 1 => ["a"]
+g (lambda a: (a, ri(1,len(set(a)))))([W(1,2,"ab") for _ in range(ri(1,9))])
+B def brute(words, k):
+    out = []
+    while len(out) < k: out.append(min((w for w in set(words) if w not in out), key=lambda w: (-words.count(w), w)))
+    return out
+
+=== 713 | num_subarray_product_less_than_k(nums, k)
+T How many pieces of the list, side by side, have a product smaller than k? All numbers are 1 or bigger.
+I An elastic band around some numbers. It grows to the right. If the product gets too big, the left end must let go.
+K Window. For every right end, there are right − left + 1 good pieces.
+O n | 1
+def num_subarray_product_less_than_k(nums, k):
+    if k <= 1:  # Is no product small enough?
+        return 0
+    left = 0
+    product = 1
+    count = 0
+    for right, x in enumerate(nums):
+        product *= x  # Times {x}: the product is {product}.
+        while product >= k:  # Is {product} too big?
+            product //= nums[left]  # Let {nums[left]} go. The product is {product}.
+            left += 1
+        count += right - left + 1  # {right - left + 1} good piece(s) end here. Together: {count}.
+    return count
+P win:nums:left:right
+t [10,5,2,6], 100 => 8
+t [1,2,3], 0 => 0
+t [5], 5 => 0
+g (L(1,8,1,9),ri(0,90))
+b sum(math.prod(nums[i:j])<k for i in range(len(nums)) for j in range(i+1,len(nums)+1))
+
+=== 1029 | two_city_sched_cost(costs)
+T Each person can fly to city A or to city B. costs holds both prices for each person. Half of the people must fly to A, the other half to B. What is the smallest total price?
+I First ask everybody: how much do we save if you fly to A? The people who save most fly to A.
+K Sort by (price A − price B). The first half flies to A, the rest to B.
+O n log n | n
+def two_city_sched_cost(costs):
+    order = sorted(costs, key=lambda c: c[0] - c[1])  # Who saves most with city A stands in front.
+    half = len(order) // 2
+    total = 0
+    for i, (a, b) in enumerate(order):
+        if i < half:  # Is this person in the first half?
+            total += a  # To city A for {a}. Total: {total}.
+        else:
+            total += b  # To city B for {b}. Total: {total}.
+    return total
+P hide:costs
+t [[10,20],[30,200],[400,50],[30,20]] => 110
+t [[259,770],[448,54],[926,667],[184,139],[840,118],[577,469]] => 1859
+t [[3,8],[5,1]] => 4
+g (lambda n: ([[ri(1,30),ri(1,30)] for _ in range(2*n)],))(ri(1,3))
+b min(sum(c[0] if i in A else c[1] for i,c in enumerate(costs)) for A in itertools.combinations(range(len(costs)),len(costs)//2))
+
+=== 1261 | class FindElements | a=tree
+T All values of a tree were lost. We know the rule: the root is 0, the left child of x is 2x + 1, the right child is 2x + 2. Repair the tree. Then find(target) says if a value is in it.
+I House numbers fell off, but you know how they were given. Walk through once, write the numbers again, and note them in a list.
+K Walk down with the value in your hand. Save every value in a set.
+O n once, then 1 | n
+class FindElements:
+    def __init__(self, root):
+        self.values = set()
+        self.repair(root, 0)
+    def repair(self, node, x):
+        if not node:  # Is there no node here?
+            return
+        node.val = x  # This node gets the value {x}.
+        self.values.add(x)
+        self.repair(node.left, 2 * x + 1)
+        self.repair(node.right, 2 * x + 2)
+    def find(self, target):
+        return target in self.values  # Is {target} in the set?
+t ["FindElements","find","find"], [[[-1,None,-1]],[1],[2]] => [None,False,True]
+t ["FindElements","find","find","find"], [[[-1,-1,-1,-1,-1]],[1],[3],[5]] => [None,True,True,False]
+g (lambda a: (["FindElements"]+["find"]*4,[[a]]+[[ri(0,9)] for _ in range(4)]))([None if x is None else -1 for x in TR(7,empty=False)])
+B def brute(ops, vals):
+    a = vals[0][0]; Q = [0]; S = {0}; i = 1
+    while Q and i < len(a):
+        x = Q.pop(0)
+        for c in (2 * x + 1, 2 * x + 2):
+            if i < len(a) and a[i] is not None: S.add(c); Q.append(c)
+            i += 1
+    return [None] + [v[0] in S for v in vals[1:]]
+
+=== 1335 | min_difficulty(jobs, d)
+T Do all jobs in this order, in exactly d days, with at least one job every day. A day is as hard as its hardest job. What is the smallest sum of all days? Not possible: −1.
+I Cut a bread into d pieces. Every piece costs as much as its most expensive slice. Try every place for the last cut.
+K best[day][end] = best of the days before + hardest job of this day.
+O d × n² | d × n
+def min_difficulty(jobs, d):
+    n = len(jobs)
+    if n < d:  # Are there fewer jobs than days?
+        return -1
+    best = [[float("inf")] * (n + 1) for _ in range(d + 1)]
+    best[0][0] = 0
+    for day in range(1, d + 1):
+        for end in range(day, n + 1):
+            hardest = 0
+            for start in range(end - 1, day - 2, -1):
+                hardest = max(hardest, jobs[start])  # Day {day} does the jobs {start + 1} to {end}. The hardest is {hardest}.
+                best[day][end] = min(best[day][end], best[day - 1][start] + hardest)  # {end} job(s) in {day} day(s): {best[day][end]} so far.
+    return best[d][n]
+t [6,5,4,3,2,1], 2 => 7
+t [9,9,9], 4 => -1
+t [1,1,1], 3 => 3
+t [7,1,7,1,7,1], 3 => 15
+a [6,5,4,3], 2
+g (L(1,7,0,9),ri(1,4))
+B def brute(jobs, d):
+    n = len(jobs)
+    return min((sum(max(jobs[a:b]) for a, b in zip((0,) + c, c + (n,))) for c in itertools.combinations(range(1, n), d - 1)), default=-1)
+
+=== 2099 | max_subsequence(nums, k)
+T Choose k numbers with the biggest sum. They must stay in the order of the list.
+I Choose the k tallest children for a photo, but leave them standing in the same order as before.
+K Sort the places by their number, take k places, then sort these places again.
+O n log n | n
+def max_subsequence(nums, k):
+    places = sorted(range(len(nums)), key=lambda i: -nums[i])  # The places, biggest number first: {places}.
+    chosen = sorted(places[:k])  # Take {k} places and put them back in order: {chosen}.
+    out = []
+    for i in chosen:
+        out.append(nums[i])  # At place {i} stands {nums[i]}.
+    return out
+V def valid(args, got, want):
+    nums, k = args; it = iter(nums); return len(got) == k and all(x in it for x in got) and sum(got) == sum(sorted(nums)[-k:])
+t [2,1,3,3], 2 => [3,3]
+t [-1,-2,3,4], 3 => [-1,3,4]
+t [3,4,3,3], 2 => [3,4]
+g (lambda a: (a, ri(1,len(a))))(L(1,8,-9,9))
+
+=== 2855 | minimum_right_shifts(nums)
+T A right shift moves the last number to the front. How many right shifts sort the list? If it never works: −1. All numbers are different.
+I A clock: the numbers go up all the way round, with one step down from 12 to 1. Two steps down: it is not a clock.
+K Walk in a circle and count the places where the next number is smaller. More than one: −1.
+O n | 1
+def minimum_right_shifts(nums):
+    n = len(nums)
+    drops = 0
+    place = 0
+    for i in range(n):
+        after = nums[(i + 1) % n]  # After {nums[i]} comes {after}.
+        if nums[i] > after:  # Does it go down from {nums[i]} to {after}?
+            drops += 1
+            place = i
+    if drops > 1:  # Does it go down more than once?
+        return -1
+    return n - 1 - place  # {n - 1 - place} number(s) after the step down must move to the front.
+t [3,4,5,1,2] => 2
+t [1,3,5] => 0
+t [2,1,4] => -1
+t [7] => 0
+g ((lambda a,s: a[s:]+a[:s] if ri(0,2) else U(1,6,1,20))(sorted(U(1,7,1,20)),ri(0,5)),)
+b next((k for k in range(len(nums)) if nums[len(nums)-k:]+nums[:len(nums)-k]==sorted(nums)),-1)
+
+=== 2859 | sum_indices_with_k_set_bits(nums, k)
+T Look at the place number in binary (only 0 and 1). Add up the numbers at all places that have exactly k ones.
+I Every house number is a row of lights. Visit only the houses where exactly k lights are on.
+K bin(i).count("1") counts the ones.
+O n | 1
+def sum_indices_with_k_set_bits(nums, k):
+    total = 0
+    for i in range(len(nums)):
+        ones = bin(i).count("1")  # Place {i} in binary is {bin(i)[2:]}. It has {ones} one(s).
+        if ones == k:  # Is that exactly {k}?
+            total += nums[i]  # Add {nums[i]}. Total: {total}.
+    return total
+t [5,10,1,5,2], 1 => 13
+t [4,3,2,1], 2 => 1
+t [9], 0 => 9
+g (L(1,9,0,9),ri(0,3))
+B def brute(nums, k):
+    def ones(i): return 0 if i == 0 else i % 2 + ones(i // 2)
+    return sum(x for i, x in enumerate(nums) if ones(i) == k)
+
+=== 2960 | count_tested_devices(batteries)
+T Test the devices from left to right. If a battery has more than 0 percent, the test counts, and all batteries after it lose 1 percent. How many tests count?
+I Every test uses a little power from everybody who still waits. You do not need to walk down the line: just remember how many tests there were.
+K Real battery = battery − tests so far.
+O n | 1
+def count_tested_devices(batteries):
+    tested = 0
+    for battery in batteries:
+        if battery - tested > 0:  # Is {battery} − {tested} more than 0?
+            tested += 1  # It can be tested. Tests so far: {tested}.
+    return tested
+t [1,1,2,1,3] => 3
+t [0,1,2] => 2
+t [0] => 0
+g (L(1,8,0,6),)
+B def brute(batteries):
+    a = batteries[:]; n = 0
+    for i in range(len(a)):
+        if a[i] > 0: n += 1; a[i + 1:] = [max(0, x - 1) for x in a[i + 1:]]
+    return n
+
+=== 3000 | area_of_max_diagonal(dimensions)
+T Each pair is a rectangle: length and width. Find the one with the longest diagonal (the line from corner to corner) and give back its area. If two are equally long: the bigger area.
+I Which TV is the biggest? Shops measure from corner to corner. Then you ask how much wall it covers.
+K No square root needed: compare length² + width².
+O n | 1
+def area_of_max_diagonal(dimensions):
+    longest = 0
+    area = 0
+    for a, b in dimensions:
+        diagonal = a * a + b * b  # {a}² + {b}² = {diagonal}.
+        if diagonal > longest:  # Is it longer than {longest}?
+            longest = diagonal
+            area = a * b  # New best. Its area is {a} × {b} = {area}.
+        elif diagonal == longest:  # Is it just as long?
+            area = max(area, a * b)  # Keep the bigger area: {area}.
+    return area
+t [[9,3],[8,6]] => 48
+t [[3,4],[4,3]] => 12
+t [[6,8],[8,6],[10,24]] => 240
+g ([[ri(1,9),ri(1,9)] for _ in range(ri(1,6))],)
+b max((a*a+b*b,a*b) for a,b in dimensions)[1]
+
+=== 3028 | return_to_boundary_count(nums)
+T An ant starts at a line. A positive number: it goes that far to the right. A negative one: to the left. How often does it stand on the line again after a move?
+I Your bank account: money comes in, money goes out. How often is it exactly 0?
+K Running sum. Count the zeros.
+O n | 1
+def return_to_boundary_count(nums):
+    place = 0
+    count = 0
+    for x in nums:
+        place += x  # Move by {x}. The ant stands at {place}.
+        if place == 0:  # Is it on the line?
+            count += 1
+    return count
+t [2,3,-5] => 1
+t [3,2,-3,-4] => 0
+t [-1,1,-1,1] => 2
+g ([pick([-3,-2,-1,1,2,3]) for _ in range(ri(1,9))],)
+b sum(sum(nums[:i+1])==0 for i in range(len(nums)))
+
+=== 3146 | find_permutation_difference(s, t)
+T Both words have the same letters, each letter once, in another order. For every letter, how far are its two places apart? Add it all up.
+I Guests change their seats after the break. How many chairs did each one move?
+K Save the place of every letter of s in a dictionary.
+O n | 1
+def find_permutation_difference(s, t):
+    place = {}
+    for i, c in enumerate(s):
+        place[c] = i  # In s, {c} is at place {i}.
+    total = 0
+    for i, c in enumerate(t):
+        total += abs(place[c] - i)  # {c} moved from {place[c]} to {i}. Together: {total}.
+    return total
+t "abc", "bac" => 2
+t "abcde", "edbac" => 12
+t "x", "x" => 0
+g (lambda a: ("".join(a),"".join(R.sample(a,len(a)))))([chr(97+x) for x in U(1,8,0,12)])
+b sum(abs(s.index(c)-t.index(c)) for c in s)
+
+=== 3413 | maximum_coins(coins, k)
+T Bags stand on a long street. [1, 3, 2] means: in each of the bags 1 to 3 there are 2 coins. Take k bags side by side. What is the most you can get?
+I A shopping trolley that is k bags long rolls along the street. The best place always has one end exactly at the edge of a group.
+K Start at the left edge of each group. Then turn the street around and do the same again.
+O n log n | n
+def maximum_coins(coins, k):
+    def go(groups):
+        best = full = right = 0
+        for i, (a, b, c) in enumerate(groups):
+            end = a + k - 1  # Start at bag {a}. The last bag is {end}.
+            while right < len(groups) and groups[right][1] <= end:  # Is the next group completely inside?
+                x, y, z = groups[right]
+                full += (y - x + 1) * z  # {y - x + 1} bag(s) with {z} coin(s). Full groups: {full}.
+                right += 1
+            part = 0
+            if right < len(groups) and groups[right][0] <= end:  # Is a part of the next group inside?
+                part = (end - groups[right][0] + 1) * groups[right][2]  # This part has {part} coin(s).
+            best = max(best, full + part)  # {full} + {part} = {full + part}. The best so far is {best}.
+            if right > i:
+                full -= (b - a + 1) * c  # The next start is later: this group goes out again.
+            else:
+                right += 1
+        return best
+    there = go(sorted(coins))
+    last = max(b for a, b, c in coins)  # Turn the street around: bag {last} becomes bag 1.
+    back = go(sorted([last + 1 - b, last + 1 - a, c] for a, b, c in coins))
+    return max(there, back)  # The bigger one of {there} and {back}.
+P spans:groups spans:coins
+t [[8,10,1],[1,3,2],[5,6,4]], 4 => 10
+t [[1,10,3]], 2 => 6
+t [[1,2,5],[6,6,9]], 1 => 9
+g (lambda p: ([[p[i],p[i+1]-1,ri(1,9)] for i in range(0,len(p)-1,2)][::-1],ri(1,12)))((lambda n: sorted(U(2*n,2*n,1,25)))(ri(1,4)))
+B def brute(coins, k):
+    S = [0] * 60
+    for a, b, c in coins:
+        for i in range(a, b + 1): S[i] = c
+    return max(sum(S[i:i + k]) for i in range(1, 30))
+
+=== 3779 | min_operations(nums)
+T One move takes the first three numbers away (or all, if fewer are left). How many moves until no number comes twice?
+I Look at the line from the back. The first person whose twin you have already seen must go, and everybody in front of them goes too.
+K Walk from right to left with a set. At the first repeat at place i: i // 3 + 1 moves.
+O n | n
+def min_operations(nums):
+    seen = set()
+    for i in range(len(nums) - 1, -1, -1):
+        if nums[i] in seen:  # Did we already see {nums[i]}?
+            return i // 3 + 1  # Everything up to place {i} must go: {i // 3 + 1} move(s) of three.
+        seen.add(nums[i])  # {nums[i]} is new.
+    return 0
+t [3,8,3,6,5,8] => 1
+t [2,2] => 1
+t [4,3,5,1,2] => 0
+t [1,2,3,4,1,2,3,4] => 2
+g (L(1,10,1,12),)
+B def brute(nums):
+    a = nums[:]; n = 0
+    while len(set(a)) < len(a): a = a[3:]; n += 1
+    return n

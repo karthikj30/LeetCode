@@ -5,7 +5,7 @@ Learn data structures and algorithms in Python from zero, in easy English. A web
 - **Today and Plan:** 30 days, 2 hours a day, with a tick box for every step.
 - **Learn:** 39 DSA topics and 21 Python chapters. Each topic goes: idea, animation, lesson, memory trick and flashcards, quiz, practice.
 - **Watch:** 68 step-by-step animations. Every step shows a picture, one easy sentence and the Python line. You can type in your own numbers.
-- **Practice:** all 391 LeetCode questions of the books, each with an easy explanation, its own animation and tests that run in the browser. A list of all 729 questions, 190 flashcards, 154 quiz questions, 4 self-tests.
+- **Practice:** all 417 LeetCode questions of the books, each with an easy explanation, its own animation and tests that run in the browser. A list of all 753 questions, 190 flashcards, 154 quiz questions, 4 self-tests.
 - **Together:** two people sign in and connect with a code. They see each other's progress, answer each other's "I don't understand this", share notes and messages, and watch videos in a Google Meet call.
 - **Books:** the four PDF books, with a reader.
 
@@ -54,7 +54,7 @@ All of them need a signed-in person, except `config`.
 
 ## Check it
 
-`tools/build_questions.py` builds the explanations and animations of the 391 questions from `tools/` and checks every solution with known answers and random numbers. `tests/check_animations.py` runs the Python code of the other 68 animations. `tests/check_app.cjs` opens the app in Chromium (needs Playwright), presses every kind of button and checks all screens, links, questions and offline use. `tests/check_api.mjs` calls every server address the right way and the wrong way. `tests/check_together.cjs` lets two people use the app at the same time.
+`tools/build_questions.py` builds the explanations and animations of the 417 questions from `tools/` and checks every solution with known answers and random numbers. `tests/check_animations.py` runs the Python code of the other 68 animations. `tests/check_app.cjs` opens the app in Chromium (needs Playwright), presses every kind of button and checks all screens, links, questions and offline use. `tests/check_api.mjs` calls every server address the right way and the wrong way. `tests/check_together.cjs` lets two people use the app at the same time.
 
 ```bash
 tests/all.sh postgresql://postgres@127.0.0.1:5432/test
@@ -76,7 +76,7 @@ python3 tests/make_files_list.py
 | `public/books` | The four PDFs |
 | `public/vendor` | PDF.js and Pyodide, not changed |
 | `api`, `lib` | The server part |
-| `tools` | Builds the 391 questions |
+| `tools` | Builds the 417 questions |
 
 ## Made by others
 
