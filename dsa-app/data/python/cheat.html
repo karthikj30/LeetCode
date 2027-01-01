@@ -1,0 +1,97 @@
+<div class="cols">
+<div class="c"><h4>Numbers</h4><pre>7 // 2   # 3   whole part
+7 % 2    # 1   remainder
+7 / 2    # 3.5
+2 ** 5   # 32
+n % 10   # last digit
+n // 10  # drop last digit
+abs(-3), round(2.6)
+float("inf"), float("-inf")
+a, b = b, a      # swap</pre></div>
+<div class="c"><h4>Input and output</h4><pre>n = int(input())
+a, b = map(int, input().split())
+nums = list(map(int,
+            input().split()))
+print(f"{x} is {y:.2f}")
+print(*nums)     # with spaces</pre></div>
+<div class="c"><h4>Conditions and loops</h4><pre>if x &gt; 0 and x % 2 == 0: ...
+elif not nums: ...    # empty
+else: ...
+if best is None: ...
+for i in range(n): ...
+for i in range(a, b): ... # b out
+for i in range(n-1, -1, -1): ...
+for i, x in enumerate(nums): ...
+for x, y in zip(a, b): ...
+while left &lt; right: ...
+break     # leave the loop
+continue  # next round</pre></div>
+<div class="c"><h4>Functions</h4><pre>def f(x, y=0):
+    return x + y
+g = lambda p: p[1]</pre></div>
+<div class="c"><h4>Strings (cannot change)</h4><pre>s[0], s[-1], s[1:4], s[::-1]
+s.lower(), s.upper(), s.strip()
+s.split(), " ".join(words)
+s.replace("a", "b"), s.find("x")
+s.isalnum(), s.isdigit()
+ord("a"), chr(97)
+ord(ch) - ord("a")   # 0 to 25</pre></div>
+<div class="c"><h4>Lists</h4><pre>a.append(x)          # O(1)
+a.pop()              # O(1)
+a.pop(0)             # O(n) slow
+a.insert(0, x)       # O(n) slow
+x in a               # O(n) slow
+a[1:3], a[::-1], a.copy()
+a.sort(), sorted(a)  # O(n log n)
+[0] * n
+[[0] * cols for _ in range(rows)]
+[x*x for x in a if x &gt; 0]</pre></div>
+<div class="c"><h4>Tuples</h4><pre>point = (r, c);  r, c = point
+seen.add((r, c))     # allowed</pre></div>
+<div class="c"><h4>Sets</h4><pre>s = set()            # not {}
+s.add(x), s.discard(x)
+x in s               # O(1)
+a &amp; b, a | b, a - b</pre></div>
+<div class="c"><h4>Dictionaries</h4><pre>d = {}
+d[k] = v
+d.get(k, 0)
+k in d               # O(1)
+d[k] = d.get(k, 0) + 1   # count
+for k, v in d.items(): ...
+max(d, key=d.get)</pre></div>
+<div class="c"><h4>Sorting with keys</h4><pre>sorted(a, reverse=True)
+sorted(words, key=len)
+sorted(p, key=lambda x: x[1])
+# number down, then name up
+sorted(p, key=lambda x:
+             (-x[1], x[0]))</pre></div>
+<div class="c"><h4>collections</h4><pre>from collections import (
+    Counter, defaultdict, deque)
+Counter(s).most_common(2)
+g = defaultdict(list)
+g[k].append(x)
+q = deque([x])
+q.append(x), q.popleft() # O(1)</pre></div>
+<div class="c"><h4>heapq (smallest first)</h4><pre>import heapq
+heapq.heapify(a)     # O(n)
+heapq.heappush(h, x) # O(log n)
+heapq.heappop(h)     # O(log n)
+h[0]                 # smallest
+heapq.heappush(h, -x)  # biggest</pre></div>
+<div class="c"><h4>bisect (sorted list)</h4><pre>from bisect import (
+    bisect_left, bisect_right)
+bisect_left(a, x)  # first place
+bisect_right(a, x) # after last</pre></div>
+<div class="c"><h4>Classes</h4><pre>class ListNode:
+    def __init__(self, val=0,
+                 next=None):
+        self.val = val
+        self.next = next</pre></div>
+<div class="c"><h4>Recursion</h4><pre>def f(n):
+    if n == 0: return 1  # base
+    return n * f(n - 1)  # smaller</pre></div>
+<div class="c"><h4>Which tool?</h4>
+Seen it before? <b>set</b><br>Count? <b>Counter</b><br>Find a partner? <b>dict</b><br>Group? <b>defaultdict(list)</b><br>Undo, brackets? <b>list as a stack</b><br>First in, first out? <b>deque</b><br>Smallest again and again? <b>heapq</b><br>Sorted, find fast? <b>bisect</b></div>
+<div class="c"><h4>Speed from slow to fast</h4>O(2ⁿ) &gt; O(n²) &gt; O(n log n) &gt; O(n) &gt; O(log n) &gt; O(1)<br>n up to 20: O(2ⁿ) is fine<br>n up to 3,000: O(n²) is fine<br>n up to 100,000: O(n log n)</div>
+<div class="c"><h4>Before you submit</h4><b>E</b>mpty, <b>O</b>ne, <b>D</b>uplicates, <b>N</b>egatives, <b>B</b>ig.<br>Did you <b>return</b>, not print?<br>Is every start value right?</div>
+</div>

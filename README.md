@@ -41,3 +41,7 @@ flowchart LR
 | 1929 | [Concatenation of Array](1929-concatenation-of-array) | List concatenation | O(n) |
 | 3658 | [GCD of Odd and Even Sums](3658-gcd-of-odd-and-even-sums) | Math: the GCD is always `n` (Java) | O(1) |
 <!-- ARCH-OVERVIEW:END -->
+
+## DSA Easy
+
+[`dsa-app`](dsa-app) is a web app to learn DSA in Python from zero: a 30-day plan, easy lessons, step-by-step animations, practice questions and four PDF books.

@@ -1,0 +1,118 @@
+<p>A <b>class</b> is a plan for making your own kind of value. An <b>object</b> is one thing made from that plan. In DSA you need classes for linked lists (Day 16) and trees (Day 19).</p>
+<div class="bx life"><div class="bl">Real life</div><p>A house plan is a class. Each real house is an object. All houses follow the same plan, but each one has its own colour and its own family inside.</p></div>
+<div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Student</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">marks</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">marks</span> <span class="o">=</span> <span class="n">marks</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">passed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">marks</span> <span class="o">&gt;=</span> <span class="mi">40</span>
+
+<span class="n">a</span> <span class="o">=</span> <span class="n">Student</span><span class="p">(</span><span class="s2">"Asha"</span><span class="p">,</span> <span class="mi">91</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">Student</span><span class="p">(</span><span class="s2">"Ravi"</span><span class="p">,</span> <span class="mi">35</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">passed</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">passed</span><span class="p">())</span>
+<span class="n">b</span><span class="o">.</span><span class="n">marks</span> <span class="o">=</span> <span class="mi">45</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">passed</span><span class="p">())</span></pre></div><div class="out"><span class="ol">Output</span><pre>Asha True
+Ravi False
+Ravi True</pre></div></div>
+<div class="tw"><table class="plain"><thead><tr><th style="width:44%">The code</th><th>How to read it</th></tr></thead><tbody><tr><td><code>class Student:</code></td><td>This is the plan for a student.</td></tr><tr><td><code>def __init__(self, name, marks):</code></td><td>This runs by itself when you make a new student.</td></tr><tr><td><code>self.name = name</code></td><td>Write the name on <b>this</b> student.</td></tr><tr><td><code>a = Student("Asha", 91)</code></td><td>Make a real student from the plan.</td></tr><tr><td><code>a.passed()</code></td><td>Ask this student: did you pass?</td></tr></tbody></table></div>
+<div class="fig"><svg viewBox="0 0 690 140" width="690" class="pic"><rect x="4" y="14" width="200" height="112" rx="10" fill="#ffe7b3" stroke="#12355b" stroke-width="1.2"/><text x="104" y="37.2" text-anchor="middle" font-size="15" fill="#1c1c1c" font-weight="bold" font-family="DejaVu Sans Mono" xml:space="preserve">class Student</text><text x="104" y="61.4" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">name = ?</text><text x="104" y="78.9" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">marks = ?</text><text x="104" y="96.4" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">passed()</text><text x="104" y="119.5" text-anchor="middle" font-size="13" fill="#555555" xml:space="preserve">the plan</text><path d="M204 46 L289.059 34.9054" stroke="#12355b" stroke-width="1.6" fill="none"/><path d="M296.0 34.0 L287.7 39.6 L286.5 30.7 z" fill="#12355b"/><path d="M204 94 L289.059 105.095" stroke="#12355b" stroke-width="1.6" fill="none"/><path d="M296.0 106.0 L286.5 109.3 L287.7 100.4 z" fill="#12355b"/><rect x="300" y="8" width="240" height="54" rx="6" fill="#d6efe1" stroke="#12355b" stroke-width="1.2"/><text x="420" y="31.1" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">a:  name = "Asha"</text><text x="420" y="48.6" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">marks = 91</text><rect x="300" y="80" width="240" height="54" rx="6" fill="#e8f1fb" stroke="#12355b" stroke-width="1.2"/><text x="420" y="103.2" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">b:  name = "Ravi"</text><text x="420" y="120.7" text-anchor="middle" font-size="14" fill="#1c1c1c" font-family="DejaVu Sans Mono" xml:space="preserve">marks = 35</text><text x="556" y="39.5" text-anchor="start" font-size="13" fill="#1c1c1c" xml:space="preserve">a.passed() → True</text><text x="556" y="111.5" text-anchor="start" font-size="13" fill="#1c1c1c" xml:space="preserve">b.passed() → False</text></svg></div>
+<p class="cap">One plan, two objects. Each object has its own name and marks. (<code>b</code> is shown before its marks change to 45.)</p>
+<ul><li><code>__init__</code> (two underscores on each side) runs by itself when you make an object. It fills in the first values.</li><li><code>self</code> means "this object", or simply "me". <code>self.name = name</code> says: "My name is now this name."</li><li>Values inside an object are <b>attributes</b> (<code>a.name</code>). Functions inside a class are <b>methods</b> (<code>a.passed()</code>).</li><li>You never pass <code>self</code> yourself. <code>a.passed()</code> puts <code>a</code> there for you.</li></ul>
+<h3>The class behind linked lists</h3>
+<p>A <b>node</b> is an object that holds a value and a link to the next node. Join a few and you have a linked list.</p>
+<div class="fig"><svg viewBox="0 0 472 46" width="560" class="pic"><rect x="4" y="4" rx="6" width="84" height="38" fill="#e8f1fb" stroke="#12355b"/><text x="46.0" y="20.5" text-anchor="middle" font-size="11.5">val 1</text><text x="46.0" y="33.5" text-anchor="middle" font-size="11.5">next</text><path d="M91 23.0 h24" stroke="#12355b" stroke-width="1.6"/><path d="M119 23.0 l-7 -4 v8 z" fill="#12355b"/><rect x="122" y="4" rx="6" width="84" height="38" fill="#e8f1fb" stroke="#12355b"/><text x="164.0" y="20.5" text-anchor="middle" font-size="11.5">val 2</text><text x="164.0" y="33.5" text-anchor="middle" font-size="11.5">next</text><path d="M209 23.0 h24" stroke="#12355b" stroke-width="1.6"/><path d="M237 23.0 l-7 -4 v8 z" fill="#12355b"/><rect x="240" y="4" rx="6" width="84" height="38" fill="#e8f1fb" stroke="#12355b"/><text x="282.0" y="20.5" text-anchor="middle" font-size="11.5">val 3</text><text x="282.0" y="33.5" text-anchor="middle" font-size="11.5">next</text><path d="M327 23.0 h24" stroke="#12355b" stroke-width="1.6"/><path d="M355 23.0 l-7 -4 v8 z" fill="#12355b"/><rect x="358" y="4" rx="6" width="84" height="38" fill="#eee" stroke="#12355b"/><text x="400.0" y="27.0" text-anchor="middle" font-size="11.5">None</text></svg></div>
+<div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">ListNode</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">next</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">val</span> <span class="o">=</span> <span class="n">val</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="nb">next</span>
+
+<span class="n">head</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">head</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">head</span><span class="o">.</span><span class="n">next</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+
+<span class="n">node</span> <span class="o">=</span> <span class="n">head</span>
+<span class="k">while</span> <span class="n">node</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">val</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">" -&gt; "</span><span class="p">)</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">next</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"None"</span><span class="p">)</span></pre></div><div class="out"><span class="ol">Output</span><pre>1 -&gt; 2 -&gt; 3 -&gt; None</pre></div></div>
+<div class="tw"><table class="plain"><thead><tr><th style="width:44%">The code</th><th>How to read it</th></tr></thead><tbody><tr><td><code>head = ListNode(1)</code></td><td>Make the first box with a 1 in it.</td></tr><tr><td><code>head.next = ListNode(2)</code></td><td>Make a second box, and let the first one point to it.</td></tr><tr><td><code>while node is not None:</code></td><td>As long as there is a box.</td></tr><tr><td><code>node = node.next</code></td><td>Follow the arrow to the next box.</td></tr></tbody></table></div>
+<p>LeetCode uses exactly this class. A tree node has two links, <code>left</code> and <code>right</code>, instead of <code>next</code>.</p>
+<h3>A class that keeps something for you</h3>
+<div class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Clicker</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">click</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">Clicker</span><span class="p">()</span>
+<span class="n">c</span><span class="o">.</span><span class="n">click</span><span class="p">()</span>
+<span class="n">c</span><span class="o">.</span><span class="n">click</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>             <span class="c1"># not very helpful ...</span></pre></div><div class="out"><span class="ol">Output</span><pre>2
+&lt;__main__.Clicker object at 0x7f0ff2764980&gt;</pre></div></div>
+<p>The long number is a memory address, so yours will be different. Add a method <code>__repr__</code> that returns a string, and <code>print(c)</code> shows that string instead. This helps a lot when you look for mistakes.</p>
+<div class="bx mistake"><div class="bl">Common mistake</div><p>Forgetting <code>self</code>. Every method needs it as its first parameter, and every attribute needs <code>self.</code> in front.</p>
+<div class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Box</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">size</span><span class="p">():</span>
+        <span class="k">return</span> <span class="mi">3</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Box</span><span class="p">()</span><span class="o">.</span><span class="n">size</span><span class="p">())</span></pre></div><div class="out"><span class="ol">Output</span><pre><span class="red">Traceback (most recent call last):
+  File "main.py", line 5, in &lt;module&gt;
+    print(Box().size())
+          ~~~~~~~~~~^^
+TypeError: Box.size() takes 0 positional arguments but 1 was given</span></pre></div></div>
+<p>"1 was given" confuses everyone: the one thing given was the object itself.</p></div>
+<div class="exb"><h3>Exercises</h3><ol class="ex"><li>Write a class <code>Rectangle</code> with <code>width</code>, <code>height</code> and a method <code>area()</code>.<div class="want one"><span>Your program should print</span> <pre>20</pre></div><details class="ansd"><summary>Show the answer</summary><div class="an"><div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Rectangle</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">=</span> <span class="n">width</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">height</span> <span class="o">=</span> <span class="n">height</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">area</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">width</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">height</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">Rectangle</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">area</span><span class="p">())</span></pre></div><div class="out"><span class="ol">Output</span><pre>20</pre></div></div></div></details></li><li>Write a class <code>Account</code> with <code>deposit(x)</code> and <code>withdraw(x)</code>. A withdrawal that is too big should change nothing and return <code>False</code>.<div class="want one"><span>Your program should print</span> <pre>True False 70</pre></div><details class="ansd"><summary>Show the answer</summary><div class="an"><div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Account</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">balance</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">deposit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">balance</span> <span class="o">+=</span> <span class="n">x</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">withdraw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">balance</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">balance</span> <span class="o">-=</span> <span class="n">x</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+<span class="n">acc</span> <span class="o">=</span> <span class="n">Account</span><span class="p">()</span>
+<span class="n">acc</span><span class="o">.</span><span class="n">deposit</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">acc</span><span class="o">.</span><span class="n">withdraw</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span> <span class="n">acc</span><span class="o">.</span><span class="n">withdraw</span><span class="p">(</span><span class="mi">500</span><span class="p">),</span> <span class="n">acc</span><span class="o">.</span><span class="n">balance</span><span class="p">)</span></pre></div><div class="out"><span class="ol">Output</span><pre>True False 70</pre></div></div></div></details></li><li>Use <code>ListNode</code> to build <code>5 -&gt; 8 -&gt; 2</code>. Then count the nodes with a loop.<div class="want one"><span>Your program should print</span> <pre>3</pre></div><details class="ansd"><summary>Show the answer</summary><div class="an"><div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">ListNode</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">val</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">next</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">val</span> <span class="o">=</span> <span class="n">val</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next</span> <span class="o">=</span> <span class="nb">next</span>
+
+<span class="n">head</span> <span class="o">=</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="n">ListNode</span><span class="p">(</span><span class="mi">2</span><span class="p">)))</span>
+<span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">node</span> <span class="o">=</span> <span class="n">head</span>
+<span class="k">while</span> <span class="n">node</span><span class="p">:</span>
+    <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">next</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">count</span><span class="p">)</span></pre></div><div class="out"><span class="ol">Output</span><pre>3</pre></div></div><p class="nt"><code>while node:</code> works because an object counts as <code>True</code> and <code>None</code> as <code>False</code>.</p></div></details></li><li>Write a class <code>Stack</code> with <code>push(x)</code>, <code>pop()</code> and <code>is_empty()</code>, using a list inside.<div class="want one"><span>Your program should print</span> <pre>2 1 True</pre></div><details class="ansd"><summary>Show the answer</summary><div class="an"><div data-run class="cb keep"><div class="code"><pre><span class="k">class</span><span class="w"> </span><span class="nc">Stack</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">items</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_empty</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="n">Stack</span><span class="p">()</span>
+<span class="n">s</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">s</span><span class="o">.</span><span class="n">push</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">pop</span><span class="p">(),</span> <span class="n">s</span><span class="o">.</span><span class="n">pop</span><span class="p">(),</span> <span class="n">s</span><span class="o">.</span><span class="n">is_empty</span><span class="p">())</span></pre></div><div class="out"><span class="ol">Output</span><pre>2 1 True</pre></div></div><p class="nt">Last in, first out. You will use a stack on Day 18.</p></div></details></li></ol></div>
